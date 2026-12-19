@@ -1,0 +1,3292 @@
+<!DOCTYPE html>
+<html lang="en" data-tod="night">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Harsh HQ — Personal Goal Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+  <style>
+    /* ==========================================================================
+       1. AUTOMATIC TIME-OF-DAY PALETTES (ZERO MANUAL LIGHT/DARK SWITCH)
+       Modeled on Samsung One UI Weather
+       ========================================================================== */
+    :root,
+    [data-tod="night"] {
+      --canvas: #1F2F56;
+      --studio-bg: #131E3A;
+      --hero-bg: linear-gradient(180deg, #4A5E88 0%, #3F527E 38%, #344774 72%, #1F2F56 100%);
+      --card-bg: rgba(255, 255, 255, 0.09);
+      --card-bg-hover: rgba(255, 255, 255, 0.13);
+      --card-border: rgba(255, 255, 255, 0.10);
+      --card-highlight: rgba(255, 255, 255, 0.14);
+      --hairline: rgba(255, 255, 255, 0.10);
+      --pill-bg: rgba(15, 24, 52, 0.42);
+      --pill-border: rgba(255, 255, 255, 0.15);
+      --input-bg: rgba(12, 20, 44, 0.52);
+      --nav-bg: rgba(24, 38, 72, 0.88);
+      --sheet-bg: #1D2D52;
+
+      --ink: #F4F7FF;
+      --ink-secondary: #B8C7E6;
+      --ink-muted: rgba(184, 199, 230, 0.62);
+
+      /* Semantic Status Colors Only */
+      --sage: #7ED4A8;
+      --sage-soft: rgba(126, 212, 168, 0.16);
+      --amber: #F0B45B;
+      --amber-soft: rgba(240, 180, 91, 0.18);
+      --coral: #F27D72;
+      --coral-soft: rgba(242, 125, 114, 0.18);
+
+      --cta-bg: #F4F7FF;
+      --cta-ink: #192647;
+      --switch-off: rgba(255, 255, 255, 0.22);
+      --switch-on: #7ED4A8;
+      --curve-stroke: rgba(235, 243, 255, 0.84);
+      --curve-node: #FFFFFF;
+
+      --bezel: #0E1526;
+      --bezel-ring: #2C3D66;
+      --scrim: rgba(8, 13, 28, 0.64);
+
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --radius-card: 22px;
+      --radius-pill: 999px;
+      --radius-sm: 12px;
+      --t-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      --t-smooth: 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      --t-tod: 600ms ease;
+    }
+
+    [data-tod="morning"] {
+      --canvas: #E8F0F7;
+      --studio-bg: #DCE6F0;
+      --hero-bg: linear-gradient(180deg, #78B2E8 0%, #B4D5F0 44%, #EBF1F6 80%, #E8F0F7 100%);
+      --card-bg: rgba(255, 255, 255, 0.78);
+      --card-bg-hover: rgba(255, 255, 255, 0.92);
+      --card-border: rgba(24, 34, 48, 0.08);
+      --card-highlight: rgba(255, 255, 255, 0.95);
+      --hairline: rgba(24, 34, 48, 0.08);
+      --pill-bg: rgba(255, 255, 255, 0.72);
+      --pill-border: rgba(24, 34, 48, 0.12);
+      --input-bg: rgba(235, 242, 249, 0.85);
+      --nav-bg: rgba(238, 245, 252, 0.90);
+      --sheet-bg: #F6F9FC;
+
+      --ink: #182230;
+      --ink-secondary: #4D5D73;
+      --ink-muted: #76869B;
+
+      --sage: #2A7D55;
+      --sage-soft: rgba(42, 125, 85, 0.12);
+      --amber: #B86E08;
+      --amber-soft: rgba(184, 110, 8, 0.12);
+      --coral: #C43E35;
+      --coral-soft: rgba(196, 62, 53, 0.12);
+
+      --cta-bg: #182230;
+      --cta-ink: #FFFFFF;
+      --switch-off: rgba(24, 34, 48, 0.18);
+      --switch-on: #2A7D55;
+      --curve-stroke: rgba(24, 34, 48, 0.56);
+      --curve-node: #182230;
+
+      --bezel: #1C232E;
+      --bezel-ring: #384457;
+      --scrim: rgba(18, 28, 42, 0.38);
+    }
+
+    [data-tod="afternoon"] {
+      --canvas: #DFEBF7;
+      --studio-bg: #D0E0F0;
+      --hero-bg: linear-gradient(180deg, #4A90D9 0%, #7FB8EA 48%, #C4DFF5 84%, #DFEBF7 100%);
+      --card-bg: rgba(255, 255, 255, 0.74);
+      --card-bg-hover: rgba(255, 255, 255, 0.90);
+      --card-border: rgba(20, 32, 48, 0.08);
+      --card-highlight: rgba(255, 255, 255, 0.92);
+      --hairline: rgba(20, 32, 48, 0.08);
+      --pill-bg: rgba(255, 255, 255, 0.68);
+      --pill-border: rgba(20, 32, 48, 0.12);
+      --input-bg: rgba(228, 239, 250, 0.85);
+      --nav-bg: rgba(228, 239, 250, 0.90);
+      --sheet-bg: #F4F8FD;
+
+      --ink: #142030;
+      --ink-secondary: #485B73;
+      --ink-muted: #6E829B;
+
+      --sage: #277853;
+      --sage-soft: rgba(39, 120, 83, 0.12);
+      --amber: #B86E08;
+      --amber-soft: rgba(184, 110, 8, 0.12);
+      --coral: #C43E35;
+      --coral-soft: rgba(196, 62, 53, 0.12);
+
+      --cta-bg: #142030;
+      --cta-ink: #FFFFFF;
+      --switch-off: rgba(20, 32, 48, 0.18);
+      --switch-on: #277853;
+      --curve-stroke: rgba(20, 32, 48, 0.56);
+      --curve-node: #142030;
+
+      --bezel: #18212E;
+      --bezel-ring: #33435A;
+      --scrim: rgba(16, 26, 40, 0.38);
+    }
+
+    [data-tod="evening"] {
+      --canvas: #2D2B42;
+      --studio-bg: #1D1B2E;
+      --hero-bg: linear-gradient(180deg, #3D4A7A 0%, #8C647A 34%, #C87A7B 56%, #E9A36B 78%, #2D2B42 100%);
+      --card-bg: rgba(255, 255, 255, 0.11);
+      --card-bg-hover: rgba(255, 255, 255, 0.16);
+      --card-border: rgba(255, 238, 224, 0.11);
+      --card-highlight: rgba(255, 238, 224, 0.16);
+      --hairline: rgba(255, 238, 224, 0.10);
+      --pill-bg: rgba(28, 24, 46, 0.44);
+      --pill-border: rgba(255, 238, 224, 0.16);
+      --input-bg: rgba(20, 18, 34, 0.52);
+      --nav-bg: rgba(38, 35, 58, 0.88);
+      --sheet-bg: #27253B;
+
+      --ink: #F8F4F0;
+      --ink-secondary: rgba(248, 234, 224, 0.78);
+      --ink-muted: rgba(248, 226, 212, 0.55);
+
+      --sage: #82D4A5;
+      --sage-soft: rgba(130, 212, 165, 0.16);
+      --amber: #F0B45B;
+      --amber-soft: rgba(240, 180, 91, 0.18);
+      --coral: #F27D72;
+      --coral-soft: rgba(242, 125, 114, 0.18);
+
+      --cta-bg: #F8F4F0;
+      --cta-ink: #27243A;
+      --switch-off: rgba(255, 238, 224, 0.22);
+      --switch-on: #82D4A5;
+      --curve-stroke: rgba(255, 240, 228, 0.82);
+      --curve-node: #FFF8F2;
+
+      --bezel: #151324;
+      --bezel-ring: #3B3759;
+      --scrim: rgba(14, 12, 24, 0.64);
+    }
+
+    /* ==========================================================================
+       2. BASE RESET & TRANSITIONS
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color var(--t-tod), color var(--t-tod);
+    }
+
+    .phone-shell,
+    .studio-bar,
+    .oneui-card,
+    .mobile-nav,
+    .sheet-panel,
+    .input-ctrl,
+    .seg-group,
+    .phase-badge {
+      transition: background-color var(--t-tod), color var(--t-tod), border-color var(--t-tod);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* ==========================================================================
+       3. DESKTOP STUDIO PREVIEW BAR (>= 520px)
+       ========================================================================== */
+    .studio-bar {
+      display: none;
+    }
+
+    @media (min-width: 520px) {
+      body.in-mobile-studio {
+        background-color: var(--studio-bg);
+      }
+
+      .studio-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 56px;
+        padding: 8px 18px;
+        background: var(--canvas);
+        border-bottom: 1px solid var(--hairline);
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        flex-wrap: wrap;
+      }
+
+      .studio-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .studio-brand {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+
+      .studio-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .seg-group {
+        display: inline-flex;
+        align-items: center;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius-pill);
+        padding: 3px;
+      }
+
+      .seg-btn {
+        min-height: 34px;
+        padding: 0 11px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink-secondary);
+        border-radius: var(--radius-pill);
+        transition: background-color var(--t-fast), color var(--t-fast);
+        white-space: nowrap;
+      }
+
+      .seg-btn:hover { color: var(--ink); }
+
+      .seg-btn[aria-pressed="true"] {
+        background: var(--cta-bg);
+        color: var(--cta-ink);
+      }
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-pill);
+      color: var(--ink-secondary);
+      transition: background-color var(--t-fast), color var(--t-fast);
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: var(--card-bg-hover);
+      color: var(--ink);
+    }
+
+    /* ==========================================================================
+       4. STAGE & PHONE BEZEL FRAME
+       ========================================================================== */
+    .stage {
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    @media (min-width: 520px) {
+      .stage.framed {
+        min-height: calc(100vh - 56px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 16px 28px;
+      }
+
+      .stage.framed .phone-shell {
+        width: 390px;
+        height: 844px;
+        max-height: calc(100vh - 92px);
+        background: var(--canvas);
+        border-radius: 42px;
+        border: 9px solid var(--bezel);
+        box-shadow: 0 0 0 1px var(--bezel-ring), 0 28px 64px rgba(0, 0, 0, 0.28);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 519px) {
+      .phone-shell {
+        width: 100%;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        background: var(--canvas);
+      }
+    }
+
+    .stage:not(.framed) .phone-shell {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      background: var(--canvas);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .app-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+    }
+
+    .cards-stack {
+      padding: 0 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      z-index: 4;
+      margin-top: -12px;
+    }
+
+    .app-container:not(.mobile-mode) .cards-stack {
+      padding: 0 28px 80px;
+      gap: 18px;
+    }
+
+    .app-container:not(.mobile-mode) .desktop-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* ==========================================================================
+       5. FULL-BLEED ATMOSPHERIC HERO (ONE UI WEATHER)
+       ========================================================================== */
+    .weather-hero {
+      position: relative;
+      width: 100%;
+      min-height: 350px;
+      background: var(--hero-bg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 20px 30px;
+    }
+
+    .app-container:not(.mobile-mode) .weather-hero {
+      min-height: 370px;
+      padding: 20px 32px 34px;
+    }
+
+    .hero-scene-mount {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .hero-scene-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hero-topbar {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hero-brand {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .hero-top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .phase-badge {
+      min-height: 44px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .phase-badge:hover { background: var(--card-bg-hover); }
+
+    .phase-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.78;
+    }
+
+    .replay-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-pill);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background-color var(--t-fast), transform var(--t-fast);
+    }
+
+    .replay-btn:hover { background: var(--card-bg-hover); }
+    .replay-btn:active { transform: scale(0.94); }
+
+    /* Left Column: Zero overlap with right-side character */
+    .hero-left {
+      position: relative;
+      z-index: 2;
+      max-width: 58%;
+      margin-top: 8px;
+    }
+
+    .app-container:not(.mobile-mode) .hero-left {
+      max-width: 48%;
+    }
+
+    .hero-giant-num {
+      font-size: 62px;
+      font-weight: 200;
+      line-height: 0.96;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+      margin: 0 0 6px;
+    }
+
+    .hero-greeting {
+      font-size: 18px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--ink);
+      margin: 0 0 4px;
+    }
+
+    .hero-vibe {
+      font-size: 13.5px;
+      font-weight: 400;
+      line-height: 1.38;
+      color: var(--ink-secondary);
+      margin: 0 0 16px;
+    }
+
+    .hero-meta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12.5px;
+      line-height: 1.38;
+      color: var(--ink-secondary);
+    }
+
+    .hero-meta-stack strong {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .studio-icon-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background-color var(--t-fast), color var(--t-fast);
+    }
+
+    .studio-icon-btn:hover {
+      background: var(--card-bg-hover);
+      color: var(--ink);
+    }
+
+    /* ==========================================================================
+       6. HUMANIZED CHARACTER & SCENE ANIMATIONS (BOY & GIRL, 4 TIMES OF DAY)
+       ========================================================================== */
+    @keyframes subtleBreathe {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-1.6px); }
+    }
+    @keyframes hairBreeze {
+      0%, 100% { transform: rotate(0deg); }
+      50%      { transform: rotate(4deg); }
+    }
+    @keyframes eyeBlinkAnim {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96%           { transform: scaleY(0.12); }
+    }
+
+    /* Morning: Seated at Desk, Reaches & Sips Coffee */
+    @keyframes mArmSip {
+      0%, 16%   { transform: rotate(0deg); }
+      32%, 46%  { transform: rotate(-38deg) translate(3px, -5px); }
+      62%, 100% { transform: rotate(0deg); }
+    }
+    @keyframes mHeadSip {
+      0%, 24%   { transform: rotate(0deg); }
+      34%, 46%  { transform: rotate(7deg); }
+      58%, 100% { transform: rotate(0deg); }
+    }
+    @keyframes mMugSip {
+      0%, 16%   { transform: translate(0px, 0px) rotate(0deg); }
+      32%, 46%  { transform: translate(18px, -42px) rotate(12deg); }
+      62%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+    }
+
+    /* Afternoon & Evening: Bicycle Ride-In, Spinning Wheels, Pedaling & Wave */
+    @keyframes bikeRideIn {
+      0%   { transform: translateX(175px); opacity: 0; }
+      10%  { opacity: 1; }
+      100% { transform: translateX(0px); opacity: 1; }
+    }
+    @keyframes wheelSpinStop {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(-640deg); }
+    }
+    @keyframes pedalCycle {
+      0%   { transform: rotate(-16deg); }
+      25%  { transform: rotate(16deg); }
+      50%  { transform: rotate(-16deg); }
+      75%  { transform: rotate(14deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @keyframes aftArmRaise {
+      0%, 72%   { transform: rotate(78deg); opacity: 0; }
+      74%       { opacity: 1; }
+      88%, 100% { transform: rotate(0deg); opacity: 1; }
+    }
+    @keyframes aftArmWave {
+      0%, 100% { transform: rotate(0deg); }
+      25%      { transform: rotate(-14deg); }
+      50%      { transform: rotate(12deg); }
+      75%      { transform: rotate(-12deg); }
+    }
+    @keyframes birdGlide {
+      0%, 100% { transform: translate(0px, 0px); }
+      50%      { transform: translate(-10px, -4px); }
+    }
+
+    /* Night: Natural Human Walk-In */
+    @keyframes humanWalkSlide {
+      0%   { transform: translateX(145px); opacity: 0; }
+      10%  { opacity: 1; }
+      100% { transform: translateX(0px); opacity: 1; }
+    }
+    @keyframes humanWalkBob {
+      0%, 20%, 40%, 60%, 80%, 100% { transform: translateY(0px); }
+      10%, 30%, 50%, 70%, 90%      { transform: translateY(-2.4px); }
+    }
+    @keyframes walkLegFront {
+      0%   { transform: rotate(18deg); }
+      20%  { transform: rotate(-18deg); }
+      40%  { transform: rotate(18deg); }
+      60%  { transform: rotate(-15deg); }
+      80%  { transform: rotate(10deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @keyframes walkLegBack {
+      0%   { transform: rotate(-18deg); }
+      20%  { transform: rotate(18deg); }
+      40%  { transform: rotate(-18deg); }
+      60%  { transform: rotate(15deg); }
+      80%  { transform: rotate(-10deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @keyframes walkArmSwing {
+      0%   { transform: rotate(-16deg); }
+      20%  { transform: rotate(16deg); }
+      40%  { transform: rotate(-14deg); }
+      60%  { transform: rotate(12deg); }
+      80%  { transform: rotate(-8deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    /* Ambient Scene Animations */
+    @keyframes mistDriftA {
+      0%, 100% { transform: translateX(-14px); opacity: 0.42; }
+      50%      { transform: translateX(18px); opacity: 0.68; }
+    }
+    @keyframes mistDriftB {
+      0%, 100% { transform: translateX(16px); opacity: 0.32; }
+      50%      { transform: translateX(-16px); opacity: 0.56; }
+    }
+    @keyframes starTwinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.85); }
+      50%      { opacity: 0.95; transform: scale(1.15); }
+    }
+    @keyframes moonPulse {
+      0%, 100% { transform: scale(1); opacity: 0.78; }
+      50%      { transform: scale(1.08); opacity: 1; }
+    }
+    @keyframes shimmerPulse {
+      0%, 100% { opacity: 0.32; transform: scaleX(0.94); }
+      50%      { opacity: 0.68; transform: scaleX(1.05); }
+    }
+    @keyframes steamRise {
+      0%   { transform: translateY(6px) translateX(0); opacity: 0; }
+      30%  { opacity: 0.65; }
+      75%  { transform: translateY(-12px) translateX(3px); opacity: 0.3; }
+      100% { transform: translateY(-22px) translateX(-2px); opacity: 0; }
+    }
+    @keyframes leafDrift1 {
+      0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+      15%  { opacity: 0.9; }
+      55%  { transform: translate(-22px, 68px) rotate(36deg); opacity: 0.8; }
+      100% { transform: translate(10px, 148px) rotate(-18deg); opacity: 0; }
+    }
+    @keyframes leafDrift2 {
+      0%   { transform: translate(0, 0) rotate(-12deg); opacity: 0; }
+      15%  { opacity: 0.86; }
+      55%  { transform: translate(18px, 72px) rotate(-32deg); opacity: 0.76; }
+      100% { transform: translate(-12px, 152px) rotate(16deg); opacity: 0; }
+    }
+    @keyframes cloudGlideA {
+      0%, 100% { transform: translateX(-10px); }
+      50%      { transform: translateX(14px); }
+    }
+    @keyframes cloudGlideB {
+      0%, 100% { transform: translateX(12px); }
+      50%      { transform: translateX(-12px); }
+    }
+
+    .breathe       { animation: subtleBreathe 4.2s ease-in-out infinite; }
+    .hair-sway     { transform-box: fill-box; transform-origin: 20% 15%; animation: hairBreeze 3.8s ease-in-out infinite; }
+    .eye-blink     { transform-box: fill-box; transform-origin: center; animation: eyeBlinkAnim 4.8s ease-in-out infinite; }
+    .m-arm-sip     { transform-box: fill-box; transform-origin: 85% 15%; animation: mArmSip 6.8s ease-in-out infinite; }
+    .m-head-sip    { transform-box: fill-box; transform-origin: 50% 80%; animation: mHeadSip 6.8s ease-in-out infinite; }
+    .m-mug-sip     { transform-box: fill-box; transform-origin: center; animation: mMugSip 6.8s ease-in-out infinite; }
+    .aft-bike-ride,
+    .eve-bike-ride { animation: bikeRideIn 2.4s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+    .aft-wheel,
+    .eve-wheel     { transform-box: fill-box; transform-origin: center; animation: wheelSpinStop 2.4s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+    .aft-pedal     { transform-box: fill-box; transform-origin: 50% 10%; animation: pedalCycle 2.4s ease-out forwards; }
+    .aft-arm-raise { transform-box: fill-box; transform-origin: 85% 85%; animation: aftArmRaise 2.8s cubic-bezier(0.25, 0.8, 0.25, 1) forwards; }
+    .aft-arm-wave  { transform-box: fill-box; transform-origin: 85% 85%; animation: aftArmWave 1.6s ease-in-out 2.8s infinite; }
+    .eve-bird-1    { animation: birdGlide 7s ease-in-out infinite; }
+    .eve-bird-2    { animation: birdGlide 8.5s ease-in-out 1.2s infinite; }
+    .night-walk-in { animation: humanWalkSlide 2.3s cubic-bezier(0.24, 0.84, 0.36, 1) forwards; }
+    .night-walk-bob{ animation: humanWalkBob 2.3s ease-out forwards; }
+    .n-leg-f       { transform-box: fill-box; transform-origin: 50% 8%; animation: walkLegFront 2.3s ease-out forwards; }
+    .n-leg-b       { transform-box: fill-box; transform-origin: 50% 8%; animation: walkLegBack 2.3s ease-out forwards; }
+    .n-arm-swing   { transform-box: fill-box; transform-origin: 50% 10%; animation: walkArmSwing 2.3s ease-out forwards; }
+    .mist-a        { animation: mistDriftA 13s ease-in-out infinite; }
+    .mist-b        { animation: mistDriftB 17s ease-in-out infinite; }
+    .star-a        { transform-box: fill-box; transform-origin: center; animation: starTwinkle 3.4s ease-in-out infinite; }
+    .star-b        { transform-box: fill-box; transform-origin: center; animation: starTwinkle 4.5s ease-in-out 1.2s infinite; }
+    .star-c        { transform-box: fill-box; transform-origin: center; animation: starTwinkle 3.9s ease-in-out 2.1s infinite; }
+    .moon-halo     { transform-box: fill-box; transform-origin: center; animation: moonPulse 6.5s ease-in-out infinite; }
+    .water-shimmer { transform-box: fill-box; transform-origin: center; animation: shimmerPulse 5.2s ease-in-out infinite; }
+    .m-steam-1     { animation: steamRise 3.8s ease-in-out infinite; }
+    .m-steam-2     { animation: steamRise 4.4s ease-in-out 1.4s infinite; }
+    .m-leaf-1      { animation: leafDrift1 9.4s ease-in-out infinite; }
+    .m-leaf-2      { animation: leafDrift2 10.8s ease-in-out 2.2s infinite; }
+    .m-leaf-3      { animation: leafDrift1 10.0s ease-in-out 4.8s infinite; }
+    .cloud-a       { animation: cloudGlideA 15s ease-in-out infinite; }
+    .cloud-b       { animation: cloudGlideB 18s ease-in-out infinite; }
+
+    /* ==========================================================================
+       7. COHESIVE SAMSUNG ONE UI TRANSLUCENT CARDS (22px RADIUS)
+       ========================================================================== */
+    .oneui-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-card);
+      padding: 18px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 var(--card-highlight);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .pulse-lead {
+      font-size: 13.5px;
+      font-weight: 400;
+      color: var(--ink);
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sage);
+      flex-shrink: 0;
+    }
+    .status-dot.amber { background: var(--amber); }
+    .status-dot.coral { background: var(--coral); }
+
+    .curve-scroll {
+      margin: 12px 0 14px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .curve-scroll::-webkit-scrollbar { display: none; }
+
+    .curve-caption {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding-top: 13px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .sum-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sum-val {
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .sum-lbl {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.25;
+    }
+
+    /* Card 2: Daily Focus Carousel */
+    .carousel-card {
+      cursor: pointer;
+      user-select: none;
+      padding: 16px 18px 14px;
+    }
+
+    .carousel-card:hover { background: var(--card-bg-hover); }
+
+    .carousel-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 52px;
+    }
+
+    .carousel-kicker {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-bottom: 3px;
+    }
+
+    .carousel-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.38;
+      margin: 0;
+    }
+
+    .carousel-right {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .carousel-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .c-dot-btn {
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .c-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+      opacity: 0.45;
+      transition: opacity var(--t-fast), transform var(--t-fast);
+    }
+
+    .c-dot-btn[aria-current="true"] .c-dot {
+      background: var(--ink);
+      opacity: 1;
+      transform: scale(1.25);
+    }
+
+    /* Card 3: The 4 Real Goals */
+    .goal-row {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .goal-row:first-child { padding-top: 2px; }
+    .goal-row:last-child { border-bottom: none; padding-bottom: 2px; }
+
+    .goal-main {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .goal-title-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+
+    .goal-name {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .goal-badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--ink-secondary);
+    }
+
+    .goal-badge.urgent {
+      color: var(--coral);
+      background: var(--coral-soft);
+      border-color: transparent;
+    }
+
+    .goal-next {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin: 0 0 10px;
+    }
+
+    .idle-hero {
+      text-align: right;
+      min-width: 72px;
+    }
+
+    .idle-val {
+      font-size: 27px;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .idle-val.sage { color: var(--sage); }
+    .idle-val.amber { color: var(--amber); }
+    .idle-val.coral { color: var(--coral); }
+
+    .idle-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .goal-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .micro-strip {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 16px;
+    }
+
+    .micro-tick {
+      width: 4px;
+      border-radius: 2px;
+      background: var(--hairline);
+      transition: height var(--t-smooth), background-color var(--t-fast);
+    }
+
+    .micro-tick.on { background: var(--sage); }
+
+    .goal-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .text-btn {
+      min-height: 44px;
+      padding: 0 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background-color var(--t-fast), color var(--t-fast);
+    }
+
+    .text-btn:hover { background: var(--card-bg-hover); color: var(--ink); }
+
+    .pill-action {
+      min-height: 44px;
+      padding: 0 13px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background-color var(--t-fast);
+    }
+
+    .pill-action:hover { background: var(--card-bg-hover); }
+
+    .milestone-list {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--hairline);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ms-btn {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .ms-btn.done {
+      color: var(--ink-muted);
+      text-decoration: line-through;
+    }
+
+    .ms-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1.5px solid var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all var(--t-fast);
+    }
+
+    .ms-btn.done .ms-check {
+      background: var(--sage);
+      border-color: var(--sage);
+    }
+
+    /* Card 4: Job Applications */
+    .stage-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--hairline);
+      scrollbar-width: none;
+    }
+    .stage-row::-webkit-scrollbar { display: none; }
+
+    .stage-chip {
+      flex: 1;
+      min-width: 62px;
+      padding: 8px 6px;
+      border-radius: 14px;
+      background: var(--pill-bg);
+      border: 1px solid var(--card-border);
+      text-align: center;
+    }
+
+    .stage-count {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      display: block;
+    }
+
+    .stage-name {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .empty-state { padding: 16px 0 4px; }
+    .empty-title { font-size: 15px; font-weight: 500; color: var(--ink); margin: 0 0 4px; }
+    .empty-desc { font-size: 13px; color: var(--ink-secondary); margin: 0; line-height: 1.48; }
+
+    .app-row {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .app-row:last-child { border-bottom: none; padding-bottom: 2px; }
+
+    .app-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .app-co { font-size: 14.5px; font-weight: 500; color: var(--ink); }
+    .app-role { font-size: 12.5px; color: var(--ink-secondary); }
+
+    .stage-select-row { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    .stage-opt {
+      min-height: 36px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--pill-border);
+      color: var(--ink-secondary);
+    }
+
+    .stage-opt[aria-pressed="true"] {
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+      border-color: var(--cta-bg);
+      font-weight: 500;
+    }
+
+    /* Card 5: Reminders */
+    .rem-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .rem-row:first-child { padding-top: 2px; }
+    .rem-row:last-child { border-bottom: none; padding-bottom: 2px; }
+
+    .rem-time { font-family: var(--font-mono); font-size: 12px; color: var(--ink-secondary); display: block; }
+    .rem-label { font-size: 14px; color: var(--ink); }
+    .rem-row.off .rem-time, .rem-row.off .rem-label { color: var(--ink-muted); }
+
+    .oneui-switch {
+      min-width: 48px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+
+    .switch-track {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--switch-off);
+      position: relative;
+      transition: background-color var(--t-smooth);
+    }
+
+    .oneui-switch[aria-checked="true"] .switch-track { background: var(--switch-on); }
+
+    .switch-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+      transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .oneui-switch[aria-checked="true"] .switch-thumb { transform: translateX(20px); }
+
+    /* Card 6: Recent Entries */
+    .log-row {
+      display: grid;
+      grid-template-columns: 50px 1fr auto;
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--hairline);
+      align-items: baseline;
+    }
+    .log-row:first-child { padding-top: 2px; }
+    .log-row:last-child { border-bottom: none; padding-bottom: 2px; }
+
+    .log-date { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-muted); }
+    .log-goal { font-size: 12px; font-weight: 500; color: var(--ink-secondary); display: block; }
+    .log-note { font-size: 13.5px; color: var(--ink); }
+    .log-mins { font-family: var(--font-mono); font-size: 12px; color: var(--ink-secondary); white-space: nowrap; }
+
+    /* Footer Reset */
+    .app-footer {
+      display: flex;
+      justify-content: center;
+      padding: 4px 0 8px;
+    }
+
+    /* ==========================================================================
+       8. FORMS, BOTTOM NAV & BOTTOM SHEET DRAWER
+       ========================================================================== */
+    .form-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--hairline);
+      margin-bottom: 6px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12.5px; color: var(--ink-secondary); }
+
+    .input-ctrl {
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--pill-border);
+      background: var(--input-bg);
+      color: var(--ink);
+      width: 100%;
+    }
+    .input-ctrl:focus { outline: none; border-color: var(--ink); }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .choice-chip {
+      min-height: 44px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .choice-chip[aria-pressed="true"] {
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+      border-color: var(--cta-bg);
+    }
+
+    .min-chip {
+      min-height: 44px;
+      min-width: 50px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+    .min-chip:hover { color: var(--ink); }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-pill);
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity var(--t-fast);
+    }
+    .btn-primary:hover { opacity: 0.9; }
+
+    .mobile-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      height: 68px;
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+      background: var(--nav-bg);
+      border-top: 1px solid var(--hairline);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      flex-shrink: 0;
+      z-index: 25;
+    }
+
+    .nav-item {
+      flex: 1;
+      min-height: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border-radius: var(--radius-sm);
+      transition: color var(--t-fast);
+    }
+
+    .nav-item:hover, .nav-item.active { color: var(--ink); }
+
+    .nav-log-pill {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      margin-left: 4px;
+    }
+
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: var(--scrim);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--t-smooth);
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .sheet-panel {
+      width: 100%;
+      background: var(--sheet-bg);
+      border-top: 1px solid var(--card-border);
+      border-radius: 26px 26px 0 0;
+      padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+      transform: translateY(100%);
+      transition: transform var(--t-smooth);
+      max-height: 88%;
+      overflow-y: auto;
+    }
+
+    .sheet-backdrop.open .sheet-panel { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--ink-muted);
+      opacity: 0.45;
+      margin: 0 auto 12px;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .sheet-title { font-size: 18px; font-weight: 600; margin: 0; color: var(--ink); }
+
+    .toast {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 80px;
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+      padding: 12px 15px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 500;
+      transform: translateY(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform var(--t-smooth), opacity 200ms ease;
+      z-index: 60;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+    }
+
+    .toast.visible { transform: translateY(0); opacity: 1; }
+
+    @keyframes cardHighlight {
+      0%   { box-shadow: 0 0 0 2px var(--ink); }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+    .card-flash { animation: cardHighlight 1.1s ease-out; }
+
+    /* ==========================================================================
+       9. AUTH GATE (Supabase sign-in)
+       ========================================================================== */
+    .auth-gate {
+      position: absolute;
+      inset: 0;
+      z-index: 80;
+      background: var(--hero-bg);
+      background-color: var(--canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+    }
+    @media (max-width: 519px) {
+      .auth-gate { position: fixed; }
+    }
+    .stage:not(.framed) .auth-gate { position: fixed; }
+    .auth-card { width: 100%; max-width: 360px; }
+    .auth-brand { font-size: 26px; font-weight: 300; letter-spacing: -0.02em; margin: 0 0 4px; color: var(--ink); }
+    .auth-sub { font-size: 13px; color: var(--ink-secondary); margin: 0 0 16px; }
+    .auth-msg { font-size: 12.5px; color: var(--ink-secondary); min-height: 18px; margin: 2px 0 0; }
+    .auth-msg.err { color: var(--coral); }
+    .auth-loading { font-size: 14px; color: var(--ink-secondary); text-align: center; }
+    .btn-primary[disabled] { opacity: 0.55; cursor: progress; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="in-mobile-studio">
+
+  <!-- Desktop Studio Preview Bar (>= 520px only — NO Light/Dark Toggle) -->
+  <header class="studio-bar" aria-label="Preview studio controls">
+    <div class="studio-left">
+      <span class="studio-brand">Harsh HQ</span>
+    </div>
+
+    <div class="studio-controls">
+      <div class="seg-group" role="group" aria-label="Time of day">
+        <button type="button" class="seg-btn tod-btn" data-tod-choice="auto" aria-pressed="true">Auto</button>
+        <button type="button" class="seg-btn tod-btn" data-tod-choice="morning" aria-pressed="false">Morning</button>
+        <button type="button" class="seg-btn tod-btn" data-tod-choice="afternoon" aria-pressed="false">Afternoon</button>
+        <button type="button" class="seg-btn tod-btn" data-tod-choice="evening" aria-pressed="false">Evening</button>
+        <button type="button" class="seg-btn tod-btn" data-tod-choice="night" aria-pressed="false">Night</button>
+      </div>
+
+      <div class="seg-group" role="group" aria-label="Character">
+        <button type="button" class="seg-btn char-btn" data-char-choice="random" aria-pressed="true">Random</button>
+        <button type="button" class="seg-btn char-btn" data-char-choice="boy" aria-pressed="false">Boy</button>
+        <button type="button" class="seg-btn char-btn" data-char-choice="girl" aria-pressed="false">Girl</button>
+      </div>
+
+      <div class="seg-group" role="group" aria-label="Viewport mode">
+        <button type="button" class="seg-btn" data-viewport="mobile" aria-pressed="true">Mobile</button>
+        <button type="button" class="seg-btn" data-viewport="desktop" aria-pressed="false">Desktop</button>
+      </div>
+
+      <button type="button" id="studioReplayBtn" class="studio-icon-btn" aria-label="Swap person and replay animation">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span id="studioPersonLabel">Person: Boy · Replay</span>
+      </button>
+
+    </div>
+  </header>
+
+  <!-- Preview Stage -->
+  <div id="stage" class="stage framed">
+    <div id="appContainer" class="phone-shell app-container mobile-mode">
+
+      <div id="appScroll" class="app-scroll">
+
+        <!-- Full-Bleed Atmospheric Hero -->
+        <section id="sec-overview" class="weather-hero" aria-label="Daily overview">
+          <div id="heroSceneMount" class="hero-scene-mount" aria-hidden="true"></div>
+
+          <div class="hero-topbar">
+            <span class="hero-brand">Harsh HQ</span>
+            <div class="hero-top-actions">
+              <button type="button" id="phaseBadgeBtn" class="phase-badge" aria-label="Cycle time of day">
+                <span class="phase-dot" aria-hidden="true"></span>
+                <span id="phaseBadgeText">Night</span>
+              </button>
+              <button type="button" id="heroReplayBtn" class="replay-btn" aria-label="Replay character animation" title="Replay animation">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Left Uncluttered Column -->
+          <div class="hero-left">
+            <h1 id="heroHoursNum" class="hero-giant-num tabular">1.3h</h1>
+            <div id="heroGreeting" class="hero-greeting">Hey Harsh, quiet hours.</div>
+            <div id="heroVibe" class="hero-vibe">Ready to grind? One focused move tonight is enough.</div>
+            <div class="hero-meta-stack">
+              <div id="heroStatLine" class="tabular">2 active days this wk · 6 in 14d</div>
+              <div id="heroAttentionLine">AZ-900 due in 12d · nothing logged</div>
+              <div id="heroDateTimeLine" class="tabular">Sat, 19 Dec · 21:49</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- One UI Translucent Cards Stack -->
+        <main class="cards-stack">
+
+          <!-- CARD 1: Summary Strip & 14-Day Activity Curve -->
+          <section class="oneui-card" aria-label="Weekly pulse and 14-day activity curve">
+            <div id="cardPulse" class="pulse-lead"></div>
+
+            <div class="curve-scroll" aria-label="14-day minutes logged curve">
+              <div class="curve-caption">
+                <span>14-day activity curve</span>
+                <span id="curveRange" class="tabular"></span>
+              </div>
+              <div id="activityCurveMount"></div>
+            </div>
+
+            <div class="summary-row">
+              <div class="sum-item">
+                <span id="statHours" class="sum-val tabular">1.3h</span>
+                <span class="sum-lbl">Hours this week</span>
+              </div>
+              <div class="sum-item">
+                <span id="statWeekDays" class="sum-val tabular">2 / 7</span>
+                <span class="sum-lbl">Active days (7d)</span>
+              </div>
+              <div class="sum-item">
+                <span id="stat14Days" class="sum-val tabular">6 / 14</span>
+                <span class="sum-lbl">Active days (14d)</span>
+              </div>
+              <div class="sum-item">
+                <span id="statApps" class="sum-val tabular">0</span>
+                <span class="sum-lbl">Applications sent</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- CARD 2: Daily Focus Carousel -->
+          <section id="carouselCard" class="oneui-card carousel-card" aria-label="Daily focus carousel">
+            <div class="carousel-body">
+              <div>
+                <div id="carouselKicker" class="carousel-kicker">Priority #1 next step</div>
+                <p id="carouselText" class="carousel-text">Get proper salary slips from current employer</p>
+              </div>
+              <div id="carouselRight" class="carousel-right tabular">Job hunt</div>
+            </div>
+            <div id="carouselDots" class="carousel-dots" role="tablist" aria-label="Focus slides"></div>
+          </section>
+
+          <!-- CARD 3: The 4 Real Goals -->
+          <section id="sec-goals" class="oneui-card" aria-labelledby="goalsHeading">
+            <div class="card-header">
+              <h2 id="goalsHeading" class="card-title">What have I been avoiding?</h2>
+              <span class="card-sub">Days idle</span>
+            </div>
+            <div id="goalList"></div>
+          </section>
+
+          <div class="desktop-two-col">
+            <!-- CARD 4: Job Applications -->
+            <section id="sec-jobs" class="oneui-card" aria-labelledby="jobsHeading">
+              <div class="card-header">
+                <h2 id="jobsHeading" class="card-title">Job applications</h2>
+                <button type="button" id="toggleAppFormBtn" class="pill-action">+ Add application</button>
+              </div>
+
+              <div id="stageStrip" class="stage-row"></div>
+
+              <form id="appForm" class="form-box hidden">
+                <div class="field">
+                  <label for="appCompany">Company</label>
+                  <input id="appCompany" type="text" class="input-ctrl" placeholder="e.g. Razorpay, Atlassian" required>
+                </div>
+                <div class="field">
+                  <label for="appRole">Role</label>
+                  <input id="appRole" type="text" class="input-ctrl" placeholder="e.g. Senior Software Engineer" required>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                  <div class="field">
+                    <label for="appStage">Stage</label>
+                    <select id="appStage" class="input-ctrl">
+                      <option value="wishlist">Wishlist</option>
+                      <option value="applied" selected>Applied</option>
+                      <option value="interviewing">Interviewing</option>
+                      <option value="offer">Offer</option>
+                      <option value="rejected">Rejected</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="appDate">Date</label>
+                    <input id="appDate" type="date" class="input-ctrl" required>
+                  </div>
+                </div>
+                <div class="chip-row">
+                  <button type="submit" class="btn-primary">Save</button>
+                  <button type="button" id="cancelAppBtn" class="text-btn">Cancel</button>
+                </div>
+              </form>
+
+              <div id="appsContainer"></div>
+            </section>
+
+            <!-- CARD 5: Reminders -->
+            <section id="sec-reminders" class="oneui-card" aria-labelledby="remHeading">
+              <div class="card-header">
+                <h2 id="remHeading" class="card-title">Reminders</h2>
+                <button type="button" id="toggleRemFormBtn" class="pill-action">+ Add reminder</button>
+              </div>
+
+              <form id="remForm" class="form-box hidden">
+                <div style="display:grid; grid-template-columns:108px 1fr; gap:8px;">
+                  <div class="field">
+                    <label for="remTime">Time</label>
+                    <input id="remTime" type="time" class="input-ctrl" value="20:30" required>
+                  </div>
+                  <div class="field">
+                    <label for="remLabel">Label</label>
+                    <input id="remLabel" type="text" class="input-ctrl" placeholder="One focused step" required>
+                  </div>
+                </div>
+                <div class="chip-row">
+                  <button type="submit" class="btn-primary">Add</button>
+                  <button type="button" id="cancelRemBtn" class="text-btn">Cancel</button>
+                </div>
+              </form>
+
+              <div id="reminderList"></div>
+            </section>
+          </div>
+
+          <!-- CARD 6: Recent Entries -->
+          <section class="oneui-card" aria-labelledby="recentHeading">
+            <div class="card-header">
+              <h2 id="recentHeading" class="card-title">Recent entries</h2>
+              <span class="card-sub">Latest 6</span>
+            </div>
+            <div id="entryList"></div>
+          </section>
+
+          <footer class="app-footer">
+            <button type="button" id="signOutBtn" class="text-btn">Sign out</button>
+          </footer>
+        </main>
+      </div>
+
+      <!-- Sticky Translucent Bottom Navigation Bar -->
+      <nav class="mobile-nav" aria-label="Bottom navigation">
+        <button type="button" class="nav-item active" data-jump="sec-overview">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Overview</span>
+        </button>
+        <button type="button" class="nav-item" data-jump="sec-goals">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+          <span>Goals</span>
+        </button>
+        <button type="button" class="nav-item" data-jump="sec-jobs">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span>Jobs</span>
+        </button>
+        <button type="button" class="nav-item" data-jump="sec-reminders">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Reminders</span>
+        </button>
+        <button type="button" id="openLogSheetBtn" class="nav-log-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Log</span>
+        </button>
+      </nav>
+
+      <!-- One UI Bottom Sheet Drawer (Log Entry) -->
+      <div id="logSheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+        <div class="sheet-panel">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <h2 id="sheetTitle" class="sheet-title">Log an entry</h2>
+            <button type="button" id="closeSheetBtn" class="icon-btn" aria-label="Close log sheet">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <form id="logForm" class="form-box" style="border-bottom:none; padding: 4px 0 0; margin-bottom:0;">
+            <div class="field">
+              <label>Goal</label>
+              <div id="sheetGoalChips" class="chip-row" role="group" aria-label="Choose goal"></div>
+            </div>
+            <div class="field">
+              <label for="logNote">What did you do?</label>
+              <input id="logNote" type="text" class="input-ctrl" placeholder="e.g. Requested salary slips from HR" required>
+            </div>
+            <div class="field">
+              <label for="logMins">Minutes spent</label>
+              <input id="logMins" type="number" min="1" max="600" value="30" class="input-ctrl tabular" required>
+            </div>
+            <div class="chip-row" role="group" aria-label="Quick duration">
+              <button type="button" class="min-chip" data-mins="15">15m</button>
+              <button type="button" class="min-chip" data-mins="30">30m</button>
+              <button type="button" class="min-chip" data-mins="45">45m</button>
+              <button type="button" class="min-chip" data-mins="60">60m</button>
+              <button type="button" class="min-chip" data-mins="90">90m</button>
+            </div>
+            <button type="submit" class="btn-primary" style="width:100%; margin-top:6px;">Save entry</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Supabase Sign-in Gate -->
+      <div id="authGate" class="auth-gate">
+        <div id="authLoading" class="auth-loading">Loading Harsh HQ…</div>
+        <section id="authCard" class="oneui-card auth-card hidden" aria-labelledby="authTitle">
+          <h1 id="authTitle" class="auth-brand">Harsh HQ</h1>
+          <p id="authSub" class="auth-sub">Sign in to sync your goals across phone and laptop.</p>
+          <form id="authForm" class="form-box" style="border-bottom:none; padding:0; margin:0;">
+            <div class="field">
+              <label for="authEmail">Email</label>
+              <input id="authEmail" type="email" class="input-ctrl" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <label for="authPassword">Password</label>
+              <input id="authPassword" type="password" class="input-ctrl" minlength="6" autocomplete="current-password" required>
+            </div>
+            <button id="authSubmit" type="submit" class="btn-primary" style="width:100%; margin-top:4px;">Sign in</button>
+            <button id="authModeBtn" type="button" class="text-btn" style="align-self:center;">First time? Create account</button>
+            <p id="authMsg" class="auth-msg" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+      </div>
+
+      <!-- Calm Toast Confirmation -->
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------- Supabase connection (project: harsh-hq) ---------- */
+      const SUPABASE_URL = 'https://gshgfiqybdjftyzwqhsr.supabase.co';
+      const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdzaGdmaXF5YmRqZnR5endxaHNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2OTY2OTksImV4cCI6MjExMzI3MjY5OX0.r5JOPsgEpNCGPFSUEQSVu5wfNcEjDCINIJs19agNpfE';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const AZ900_FALLBACK_DUE = '2026-12-31';
+
+      // Real dates, recomputed on every render (no more hardcoded "today")
+      let TODAY_ISO = '';
+      let WEEK_START_ISO = '';
+      function refreshDates() {
+        const now = new Date();
+        TODAY_ISO = formatISO(now);
+        const monday = new Date(now);
+        monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+        WEEK_START_ISO = formatISO(monday);
+      }
+      refreshDates();
+
+      const STAGES = [
+        { id: 'wishlist', label: 'Wishlist' },
+        { id: 'applied', label: 'Applied' },
+        { id: 'interviewing', label: 'Interviewing' },
+        { id: 'offer', label: 'Offer' },
+        { id: 'rejected', label: 'Rejected' }
+      ];
+
+      function getDefaultState() {
+        return {
+          todChoice: 'auto',      // 'auto' | 'morning' | 'afternoon' | 'evening' | 'night'
+          charChoice: 'random',   // 'random' | 'boy' | 'girl'
+          goals: [
+            {
+              id: 'job',
+              shortName: 'Job hunt',
+              name: 'Find a better-paid, secure job',
+              badge: 'Top priority',
+              urgent: false,
+              nextStep: 'Get proper salary slips from current employer',
+              milestones: [
+                { id: 'j1', label: 'Experience proof', done: false },
+                { id: 'j2', label: 'Resume rewrite', done: false },
+                { id: 'j3', label: 'List 10 target companies', done: false },
+                { id: 'j4', label: '10 applications', done: false }
+              ]
+            },
+            {
+              id: 'az900',
+              shortName: 'AZ-900',
+              name: 'Pass AZ-900 (Azure Fundamentals)',
+              badge: 'Due 31 Dec 2026',
+              urgent: true,
+              dueDate: '2026-12-31',
+              nextStep: 'Book the exam or set a new date',
+              milestones: [
+                { id: 'a1', label: 'Book exam or set new date', done: false },
+                { id: 'a2', label: 'Complete core cloud concepts', done: false },
+                { id: 'a3', label: 'Practice mock tests', done: false }
+              ]
+            },
+            {
+              id: 'trading',
+              shortName: 'Trading',
+              name: 'Learn Nifty options trading',
+              badge: 'Paper trading',
+              urgent: false,
+              nextStep: 'Write entry rules',
+              milestones: [
+                { id: 't1', label: 'Read option chain', done: true },
+                { id: 't2', label: 'Data pipeline', done: true },
+                { id: 't3', label: 'Morning brief', done: true },
+                { id: 't4', label: 'Write entry rules', done: false }
+              ]
+            },
+            {
+              id: 'content',
+              shortName: 'Content',
+              name: 'Post on Instagram',
+              badge: 'Creator',
+              urgent: false,
+              nextStep: 'Post the first reel',
+              milestones: [
+                { id: 'c1', label: 'Niche', done: true },
+                { id: 'c2', label: 'First video', done: true },
+                { id: 'c3', label: 'Notion setup', done: true },
+                { id: 'c4', label: 'Post the first reel', done: false }
+              ]
+            }
+          ],
+          logs: [],
+          applications: [],
+          reminders: [
+            { id: 'r1', raw: '07:30', label: 'AZ-900, 30 minutes', on: true },
+            { id: 'r2', raw: '21:00', label: 'One job move a day', on: true },
+            { id: 'r3', raw: '08:00', label: 'Review Nifty pre-market brief', on: true },
+            { id: 'r4', raw: '18:30', label: 'Edit & post first Instagram reel', on: false }
+          ]
+        };
+      }
+
+      let state = getDefaultState();
+      let currentUser = null;
+      let lastLoadAt = 0;
+      let viewportMode = 'mobile';
+      let currentPerson = Math.random() < 0.5 ? 'boy' : 'girl';
+      let selectedGoalId = 'job';
+      let expandedMilestones = new Set();
+      let carouselIndex = 0;
+      let toastTimer = null;
+
+      /* ========================================================================
+         Supabase Data Layer
+         ======================================================================== */
+      function formatTime12(raw) {
+        const [hh, mm] = String(raw || '00:00').split(':').map(Number);
+        const ap = hh >= 12 ? 'pm' : 'am';
+        const h12 = hh % 12 === 0 ? 12 : hh % 12;
+        return `${h12}:${String(mm || 0).padStart(2, '0')} ${ap}`;
+      }
+
+      function toReminder(r) {
+        const raw = String(r.remind_at).slice(0, 5);
+        return { id: r.id, raw, time: formatTime12(raw), label: r.label, on: r.is_on };
+      }
+
+      async function seedDefaults() {
+        const d = getDefaultState();
+        const goalRows = d.goals.map((g, i) => ({
+          id: g.id, short_name: g.shortName, name: g.name, badge: g.badge, urgent: g.urgent,
+          due_date: g.dueDate || null, next_step: g.nextStep, sort_order: i
+        }));
+        const ins = await sb.from('goals').upsert(goalRows, { onConflict: 'user_id,id', ignoreDuplicates: true }).select('id');
+        if (ins.error) throw ins.error;
+        if (!ins.data.length) return; // another device already seeded
+
+        const msRows = [];
+        d.goals.forEach(g => g.milestones.forEach((m, i) => msRows.push({ goal_id: g.id, label: m.label, done: m.done, done_at: m.done ? new Date().toISOString() : null, sort_order: i })));
+        const remRows = d.reminders.map(r => ({ remind_at: r.raw, label: r.label, is_on: r.on }));
+        const results = await Promise.all([
+          sb.from('milestones').insert(msRows),
+          sb.from('reminders').insert(remRows),
+          sb.from('settings').upsert({ user_id: currentUser.id, tod_choice: 'auto', char_choice: 'random' })
+        ]);
+        results.forEach(r => { if (r.error) throw r.error; });
+      }
+
+      async function loadAll() {
+        const res = await Promise.all([
+          sb.from('goals').select('*').order('sort_order'),
+          sb.from('milestones').select('*').order('sort_order'),
+          sb.from('logs').select('*').order('entry_date', { ascending: false }).order('created_at', { ascending: false }),
+          sb.from('applications').select('*').order('created_at', { ascending: false }),
+          sb.from('reminders').select('*').order('remind_at'),
+          sb.from('settings').select('*').maybeSingle()
+        ]);
+        res.forEach(r => { if (r.error) throw r.error; });
+        const [g, m, l, a, r, s] = res.map(x => x.data);
+
+        if (!g.length) { await seedDefaults(); return loadAll(); }
+
+        state = {
+          todChoice: s ? s.tod_choice : 'auto',
+          charChoice: s ? s.char_choice : 'random',
+          goals: g.map(x => ({
+            id: x.id, shortName: x.short_name, name: x.name, badge: x.badge || '', urgent: x.urgent,
+            dueDate: x.due_date, nextStep: x.next_step || '',
+            milestones: m.filter(ms => ms.goal_id === x.id).map(ms => ({ id: ms.id, label: ms.label, done: ms.done }))
+          })),
+          logs: l.map(x => ({ id: x.id, date: x.entry_date, goalId: x.goal_id, note: x.note, minutes: x.minutes })),
+          applications: a.map(x => ({ id: x.id, company: x.company, role: x.role, stage: x.stage, date: x.applied_on })),
+          reminders: r.map(toReminder)
+        };
+        if (!state.goals.find(x => x.id === selectedGoalId)) selectedGoalId = state.goals[0].id;
+        lastLoadAt = Date.now();
+      }
+
+      async function reloadAndRender() {
+        try {
+          await loadAll();
+          refreshDates();
+          renderAtmosphere(false);
+          renderAll();
+        } catch (err) {
+          console.error(err);
+          showToast('Could not reach Supabase. Check your connection.');
+        }
+      }
+
+      // Runs a write; on failure tells you and re-syncs from the database.
+      async function persist(query, failMsg) {
+        const { data, error } = await query;
+        if (error) {
+          console.error(error);
+          showToast(failMsg || 'Could not save. Re-syncing…');
+          await reloadAndRender();
+          return null;
+        }
+        return data === null ? true : data;
+      }
+
+      function saveSettings() {
+        if (!currentUser) return;
+        persist(sb.from('settings').upsert({
+          user_id: currentUser.id, tod_choice: state.todChoice, char_choice: state.charChoice,
+          updated_at: new Date().toISOString()
+        }));
+      }
+
+      function getAzDue() {
+        const g = state.goals.find(x => x.id === 'az900');
+        return (g && g.dueDate) || AZ900_FALLBACK_DUE;
+      }
+
+      function dueLabel(days) {
+        if (days < 0) return `overdue by ${-days} day${days === -1 ? '' : 's'}`;
+        if (days === 0) return 'due today';
+        return `due in ${days} day${days === 1 ? '' : 's'}`;
+      }
+
+      /* ========================================================================
+         Date & Text Helpers
+         ======================================================================== */
+      function parseISO(iso) {
+        const [y, m, d] = String(iso).split('-').map(Number);
+        return new Date(y, (m || 1) - 1, d || 1);
+      }
+
+      function formatISO(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function diffDays(aISO, bISO) {
+        return Math.round((parseISO(bISO) - parseISO(aISO)) / 86400000);
+      }
+
+      function formatShortDate(iso) {
+        const d = parseISO(iso);
+        const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return `${d.getDate()} ${m[d.getMonth()]}`;
+      }
+
+      function getLastNDays(n) {
+        const res = [];
+        const base = parseISO(TODAY_ISO);
+        for (let i = n - 1; i >= 0; i--) {
+          const d = new Date(base);
+          d.setDate(base.getDate() - i);
+          res.push(formatISO(d));
+        }
+        return res;
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][now.getDay()];
+        const cfg = ATMOSPHERES[resolveTod()];
+        const tStr = state.todChoice === 'auto' ? getLive24hTime() : cfg.sampleTime;
+        document.getElementById('heroDateTimeLine').textContent = `${wd}, ${formatShortDate(TODAY_ISO)} · ${tStr}`;
+      }
+
+      function getLive24hTime() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function resolveGender(reroll, swap) {
+        if (state.charChoice === 'boy') {
+          currentPerson = 'boy';
+          return 'boy';
+        }
+        if (state.charChoice === 'girl') {
+          currentPerson = 'girl';
+          return 'girl';
+        }
+        if (swap) {
+          currentPerson = currentPerson === 'boy' ? 'girl' : 'boy';
+        } else if (reroll) {
+          currentPerson = Math.random() < 0.5 ? 'boy' : 'girl';
+        }
+        return currentPerson;
+      }
+
+      /* ========================================================================
+         4 BESPOKE HUMANIZED 2D ILLUSTRATED SCENES (BOY & GIRL)
+         ======================================================================== */
+      function buildMorningScene(gender) {
+        const isBoy = gender === 'boy';
+        const topFill = isBoy ? 'url(#mBoyHoodie)' : 'url(#mGirlSweater)';
+        const sleeveFill = isBoy ? '#97AD9A' : '#C98A74';
+        const hairBack = isBoy ? '' : `
+          <path class="hair-sway" d="M311 196 C324 202, 328 222, 323 239 C317 242, 311 236, 309 224 Z" fill="#2A1E1B"/>`;
+        const hairTop = isBoy
+          ? `<path d="M294 198 C293 187, 305 182, 316 187 C321 191, 320 200, 315 204 C312 197, 304 195, 294 198 Z" fill="#2A1E1B"/>
+             <path d="M298 189 C304 186, 310 187, 314 191" stroke="#453530" stroke-width="1.4" fill="none" stroke-linecap="round"/>`
+          : `<path d="M293 197 C293 185, 306 181, 317 187 C322 193, 321 205, 315 212 C311 203, 304 195, 293 197 Z" fill="#2A1E1B"/>
+             <path d="M298 188 C305 185, 311 187, 315 192" stroke="#4A3832" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+
+        return `
+          <svg class="hero-scene-svg" viewBox="0 0 390 350" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="mSunGlow" cx="76%" cy="22%" r="48%">
+                <stop offset="0%" stop-color="#FFF2CC" stop-opacity="0.92"/>
+                <stop offset="52%" stop-color="#FDE8C4" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#FDE8C4" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="mHill1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#9CBAD4" stop-opacity="0.52"/>
+                <stop offset="100%" stop-color="#C8DAE8" stop-opacity="0.16"/>
+              </linearGradient>
+              <linearGradient id="mHill2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#87AE9C" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#B8CEBE" stop-opacity="0.22"/>
+              </linearGradient>
+              <linearGradient id="mBoyHoodie" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#B5C7B6"/>
+                <stop offset="100%" stop-color="#8BA38E"/>
+              </linearGradient>
+              <linearGradient id="mGirlSweater" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#E0A58E"/>
+                <stop offset="100%" stop-color="#BE7B64"/>
+              </linearGradient>
+              <linearGradient id="mDeskTop" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#C79E78"/>
+                <stop offset="100%" stop-color="#A87E59"/>
+              </linearGradient>
+              <linearGradient id="mBottomFade" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#E8F0F7" stop-opacity="0"/>
+                <stop offset="100%" stop-color="#E8F0F7" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Soft Sunrise Glow & Morning Clouds -->
+            <circle cx="305" cy="76" r="135" fill="url(#mSunGlow)"/>
+            <g class="cloud-a" opacity="0.82">
+              <path d="M210 112 Q222 98 242 102 Q256 90 278 98 Q292 100 294 112 Z" fill="#FFFFFF"/>
+            </g>
+            <g class="cloud-b" opacity="0.68">
+              <path d="M286 142 Q298 130 316 134 Q330 124 348 132 Q360 134 362 142 Z" fill="#FFFFFF"/>
+            </g>
+
+            <!-- Layered Scenic Morning Hills -->
+            <path d="M0 282 Q96 226 198 250 Q296 218 390 242 L390 350 L0 350 Z" fill="url(#mHill1)"/>
+            <path d="M120 308 Q228 248 390 272 L390 350 L120 350 Z" fill="url(#mHill2)"/>
+
+            <!-- Overhanging Botanical Branch & 3 Falling Leaves -->
+            <g>
+              <path d="M392 26 Q344 38 290 62" stroke="#78634E" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+              <ellipse cx="306" cy="56" rx="12" ry="5" transform="rotate(-18 306 56)" fill="#7A9E74"/>
+              <ellipse cx="334" cy="44" rx="14" ry="5.5" transform="rotate(-15 334 44)" fill="#668B60"/>
+              <ellipse cx="362" cy="35" rx="13" ry="5" transform="rotate(-12 362 35)" fill="#85A87E"/>
+              <g class="m-leaf-1"><path d="M300 60 C306 56, 311 59, 308 65 C304 68, 298 64, 300 60 Z" fill="#C98354"/></g>
+              <g class="m-leaf-2"><path d="M332 50 C338 46, 343 49, 340 55 C336 58, 330 54, 332 50 Z" fill="#7A9E74"/></g>
+              <g class="m-leaf-3"><path d="M356 44 C362 40, 367 43, 364 49 C360 52, 354 48, 356 44 Z" fill="#D49E5A"/></g>
+            </g>
+
+            <!-- Wooden Chair Back -->
+            <rect x="324" y="244" width="12" height="58" rx="4" fill="#9A7250"/>
+            <rect x="314" y="286" width="32" height="7" rx="3" fill="#8C6545"/>
+            <line x1="336" y1="292" x2="340" y2="334" stroke="#7A5638" stroke-width="4" stroke-linecap="round"/>
+
+            <!-- Humanized Character Seated at Desk (3/4 View Facing Left Scenery) -->
+            <g class="breathe">
+              <path d="M294 282 L274 294 L272 328" stroke="#364154" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <path d="M308 282 L290 296 L288 328" stroke="#2C3647" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+              <path d="M292 224 C290 242, 288 266, 292 284 L322 284 C324 262, 322 238, 316 224 C310 218, 298 218, 292 224 Z" fill="${topFill}"/>
+              <path d="M292 226 C290 242, 289 262, 291 278" stroke="#FFF0D4" stroke-width="1.6" stroke-linecap="round" opacity="0.65" fill="none"/>
+
+              <g class="m-head-sip">
+                ${hairBack}
+                <rect x="300" y="211" width="9" height="12" rx="4" fill="#CE9670"/>
+                <path d="M293 200 C293 190, 315 190, 315 202 C315 212, 307 217, 300 216 C295 215, 293 209, 293 200 Z" fill="#E5B28E"/>
+                <circle cx="314" cy="204" r="3" fill="#DCA580"/>
+                <path d="M296 199 Q299 197.5 301.5 199" stroke="#3A2923" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+                <circle class="eye-blink" cx="298.5" cy="202.5" r="1.4" fill="#2A1E1B"/>
+                <path d="M295 209 Q298 211 301 209.5" stroke="#9C654B" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+                ${hairTop}
+              </g>
+
+              <g class="m-arm-sip">
+                <path d="M298 232 L282 254 L264 262" stroke="${sleeveFill}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <circle cx="262" cy="262" r="4.5" fill="#E5B28E"/>
+              </g>
+            </g>
+
+            <!-- Cozy Wooden Desk / Balcony Table -->
+            <rect x="206" y="271" width="122" height="9" rx="4" fill="url(#mDeskTop)"/>
+            <line x1="222" y1="280" x2="222" y2="334" stroke="#8C6545" stroke-width="5" stroke-linecap="round"/>
+            <rect x="216" y="266" width="28" height="5" rx="2" fill="#E9EEF4" stroke="#C5D2DF" stroke-width="0.8"/>
+
+            <!-- Steaming Ceramic Coffee Mug -->
+            <g class="m-mug-sip">
+              <path class="m-steam-1" d="M254 251 C251 244, 257 238, 254 232" stroke="#D2B89C" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+              <path class="m-steam-2" d="M260 250 C257 242, 263 236, 260 229" stroke="#C5A888" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+              <path d="M264 258 C269 258, 269 266, 264 266" stroke="#C26A46" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+              <rect x="250" y="255" width="14" height="15" rx="3" fill="#D17650"/>
+              <ellipse cx="257" cy="255" rx="7" ry="1.8" fill="#F5ECE4"/>
+            </g>
+            <ellipse cx="257" cy="271" rx="11" ry="2.2" fill="#F2E9DF"/>
+
+            <rect x="0" y="314" width="390" height="36" fill="url(#mBottomFade)"/>
+          </svg>`;
+      }
+
+      function buildAfternoonScene(gender) {
+        const isBoy = gender === 'boy';
+        const topFill = isBoy ? '#FFFFFF' : '#EBF4FD';
+        const topStroke = isBoy ? '#D6E2EE' : '#C5DCF0';
+        const pantFill = isBoy ? '#344154' : '#2E4366';
+        const hairBack = isBoy ? '' : `
+          <path class="hair-sway" d="M312 184 C324 190, 326 208, 320 222 C314 224, 310 216, 309 205 Z" fill="#2A1E1B"/>`;
+        const hairTop = isBoy
+          ? `<path d="M294 185 C294 174, 316 174, 316 185 C312 180, 300 180, 294 185 Z" fill="#2A1E1B"/>
+             <path d="M299 178 Q305 175 311 178" stroke="#4A3832" stroke-width="1.3" fill="none" stroke-linecap="round"/>`
+          : `<path d="M293 187 C293 173, 317 173, 317 187 C313 181, 297 181, 293 187 Z" fill="#2A1E1B"/>`;
+
+        return `
+          <svg class="hero-scene-svg" viewBox="0 0 390 350" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="aSunGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFF7D6" stop-opacity="0.95"/>
+                <stop offset="50%" stop-color="#FDE08D" stop-opacity="0.38"/>
+                <stop offset="100%" stop-color="#FDE08D" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="aHill1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#87BA8E" stop-opacity="0.72"/>
+                <stop offset="100%" stop-color="#B9D9BD" stop-opacity="0.45"/>
+              </linearGradient>
+              <linearGradient id="aPath" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#DCE7F2" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#EBF2F8" stop-opacity="0.92"/>
+              </linearGradient>
+              <linearGradient id="aBottomFade" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#DFEBF7" stop-opacity="0"/>
+                <stop offset="100%" stop-color="#DFEBF7" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Bright Sun & Fluffy Clouds -->
+            <circle cx="322" cy="74" r="68" fill="url(#aSunGlow)"/>
+            <circle cx="322" cy="74" r="22" fill="#FFF0A8"/>
+            <g class="cloud-a" opacity="0.92">
+              <path d="M198 118 Q210 102 232 106 Q246 92 270 100 Q284 102 286 118 Z" fill="#FFFFFF"/>
+            </g>
+            <g class="cloud-b" opacity="0.84">
+              <path d="M294 144 Q306 132 324 136 Q336 126 356 134 Q368 136 370 144 Z" fill="#FFFFFF"/>
+            </g>
+
+            <!-- Rolling Sunlit Hills & Trees -->
+            <path d="M0 290 Q120 232 246 258 Q330 234 390 250 L390 350 L0 350 Z" fill="url(#aHill1)"/>
+            <g opacity="0.85">
+              <circle cx="222" cy="242" r="14" fill="#639A6C"/>
+              <rect x="220" y="252" width="4" height="12" fill="#7D5E46"/>
+              <circle cx="364" cy="236" r="16" fill="#5A9163"/>
+              <rect x="362" y="248" width="4" height="14" fill="#7D5E46"/>
+            </g>
+
+            <!-- Clean Park Pathway -->
+            <path d="M140 318 Q265 294 390 302 L390 350 L140 350 Z" fill="url(#aPath)"/>
+
+            <!-- Bicycle + Humanized Rider Riding In & Waving Warmly -->
+            <g class="aft-bike-ride">
+              <ellipse cx="300" cy="316" rx="46" ry="5" fill="#46637A" opacity="0.22"/>
+
+              <g class="aft-wheel">
+                <circle cx="332" cy="295" r="19" fill="none" stroke="#2D3A4B" stroke-width="3.2"/>
+                <circle cx="332" cy="295" r="16" fill="none" stroke="#DCE5EE" stroke-width="1"/>
+                <line x1="332" y1="277" x2="332" y2="313" stroke="#8FA1B3" stroke-width="1"/>
+                <line x1="314" y1="295" x2="350" y2="295" stroke="#8FA1B3" stroke-width="1"/>
+                <line x1="319" y1="282" x2="345" y2="308" stroke="#8FA1B3" stroke-width="1"/>
+                <line x1="345" y1="282" x2="319" y2="308" stroke="#8FA1B3" stroke-width="1"/>
+                <circle cx="332" cy="295" r="3" fill="#2D3A4B"/>
+              </g>
+
+              <g class="aft-wheel">
+                <circle cx="264" cy="295" r="19" fill="none" stroke="#2D3A4B" stroke-width="3.2"/>
+                <circle cx="264" cy="295" r="16" fill="none" stroke="#DCE5EE" stroke-width="1"/>
+                <line x1="264" y1="277" x2="264" y2="313" stroke="#8FA1B3" stroke-width="1"/>
+                <line x1="246" y1="295" x2="282" y2="295" stroke="#8FA1B3" stroke-width="1"/>
+                <line x1="251" y1="282" x2="277" y2="308" stroke="#8FA1B3" stroke-width="1"/>
+                <line x1="277" y1="282" x2="251" y2="308" stroke="#8FA1B3" stroke-width="1"/>
+                <circle cx="264" cy="295" r="3" fill="#2D3A4B"/>
+              </g>
+
+              <path d="M332 295 L302 294 L274 264 L314 264 Z" fill="none" stroke="#3B7EA1" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M264 295 L276 254 L268 252" fill="none" stroke="#3B7EA1" stroke-width="3" stroke-linecap="round"/>
+              <line x1="302" y1="294" x2="314" y2="256" stroke="#2D3A4B" stroke-width="2.6" stroke-linecap="round"/>
+              <rect x="307" y="253" width="14" height="4" rx="2" fill="#2D3A4B"/>
+              <circle cx="302" cy="294" r="5" fill="#4E6075"/>
+
+              <g class="breathe">
+                <path class="aft-pedal" d="M308 256 L296 276 L298 296" stroke="${pantFill}" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <path d="M312 256 L306 284 L305 310" stroke="#253245" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <rect x="292" y="294" width="12" height="5.5" rx="2.5" fill="#FFFFFF"/>
+                <rect x="297" y="308" width="13" height="5.5" rx="2.5" fill="#FFFFFF"/>
+
+                <path d="M294 212 C292 228, 294 246, 298 258 L320 258 C322 244, 320 226, 316 212 C311 207, 299 207, 294 212 Z" fill="${topFill}" stroke="${topStroke}" stroke-width="1"/>
+
+                <path d="M296 220 L282 238 L272 253" stroke="${topFill}" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <circle cx="271" cy="253" r="4" fill="#E5B28E"/>
+
+                ${hairBack}
+                <rect x="301" y="200" width="8" height="10" rx="4" fill="#CE9670"/>
+                <ellipse cx="305" cy="190" rx="11.5" ry="12.5" fill="#E5B28E"/>
+                <path d="M298.5 186 Q301 184.5 303 186" stroke="#3A2923" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+                <path d="M307 186 Q309.5 184.5 311.5 186" stroke="#3A2923" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+                <circle class="eye-blink" cx="301" cy="189.5" r="1.4" fill="#2A1E1B"/>
+                <circle class="eye-blink" cx="309" cy="189.5" r="1.4" fill="#2A1E1B"/>
+                <path d="M301.5 195.5 Q305 198.5 308.5 195.5" stroke="#9C654B" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+                ${hairTop}
+
+                <g class="aft-arm-raise">
+                  <g class="aft-arm-wave">
+                    <path d="M294 218 L278 202 L272 184" stroke="${topFill}" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                    <circle cx="271" cy="181" r="4.5" fill="#E5B28E"/>
+                  </g>
+                </g>
+              </g>
+            </g>
+
+            <rect x="0" y="316" width="390" height="34" fill="url(#aBottomFade)"/>
+          </svg>`;
+      }
+
+      function buildEveningScene(gender) {
+        const isBoy = gender === 'boy';
+        const topFill = isBoy ? '#5E6E58' : '#C97B63';
+        const hairBack = isBoy ? '' : `
+          <path class="hair-sway" d="M312 184 C324 190, 326 208, 320 222 C314 224, 310 216, 309 205 Z" fill="#241918"/>`;
+        const hairTop = isBoy
+          ? `<path d="M295 186 C294 176, 306 172, 316 177 C320 181, 319 190, 314 194 C311 187, 304 184, 295 186 Z" fill="#241918"/>`
+          : `<path d="M294 186 C294 175, 306 171, 317 177 C321 182, 320 194, 314 200 C311 192, 304 185, 294 186 Z" fill="#241918"/>`;
+        const scarf = isBoy ? '' : `
+          <path class="hair-sway" d="M298 205 Q312 204 324 210 Q314 215 300 210 Z" fill="#F2C29B"/>`;
+
+        return `
+          <svg class="hero-scene-svg" viewBox="0 0 390 350" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="eSunGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFE6A8" stop-opacity="0.96"/>
+                <stop offset="48%" stop-color="#F29457" stop-opacity="0.54"/>
+                <stop offset="100%" stop-color="#F29457" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="eLake" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#B86F6E" stop-opacity="0.72"/>
+                <stop offset="58%" stop-color="#574368" stop-opacity="0.88"/>
+                <stop offset="100%" stop-color="#2D2B42" stop-opacity="1"/>
+              </linearGradient>
+              <linearGradient id="eBottomFade" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2D2B42" stop-opacity="0"/>
+                <stop offset="100%" stop-color="#2D2B42" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+
+            <circle cx="242" cy="212" r="82" fill="url(#eSunGlow)"/>
+            <circle cx="242" cy="212" r="24" fill="#FFCA75"/>
+
+            <path class="eve-bird-1" d="M214 148 Q219 143 224 148 Q229 143 234 148" fill="none" stroke="#4D3652" stroke-width="1.4" stroke-linecap="round"/>
+            <path class="eve-bird-2" d="M254 166 Q258 162 262 166 Q266 162 270 166" fill="none" stroke="#4D3652" stroke-width="1.2" stroke-linecap="round"/>
+
+            <path d="M0 248 Q88 202 186 226 Q280 198 390 220 L390 264 L0 264 Z" fill="#5B4163" opacity="0.88"/>
+
+            <rect x="0" y="250" width="390" height="100" fill="url(#eLake)"/>
+            <g class="water-shimmer" stroke="#FFD591" stroke-linecap="round" opacity="0.58">
+              <line x1="206" y1="264" x2="278" y2="264" stroke-width="2"/>
+              <line x1="218" y1="274" x2="266" y2="274" stroke-width="1.5"/>
+              <line x1="226" y1="284" x2="258" y2="284" stroke-width="1.2"/>
+            </g>
+
+            <path d="M188 350 Q254 298 332 298 L390 298 L390 350 Z" fill="#3B3252"/>
+
+            <g class="eve-bike-ride">
+              <ellipse cx="300" cy="316" rx="46" ry="5" fill="#1D182E" opacity="0.38"/>
+
+              <g class="eve-wheel">
+                <circle cx="332" cy="295" r="19" fill="none" stroke="#232036" stroke-width="3.2"/>
+                <line x1="332" y1="277" x2="332" y2="313" stroke="#7E7699" stroke-width="1"/>
+                <line x1="314" y1="295" x2="350" y2="295" stroke="#7E7699" stroke-width="1"/>
+                <circle cx="332" cy="295" r="3" fill="#232036"/>
+              </g>
+
+              <g class="eve-wheel">
+                <circle cx="264" cy="295" r="19" fill="none" stroke="#232036" stroke-width="3.2"/>
+                <line x1="264" y1="277" x2="264" y2="313" stroke="#7E7699" stroke-width="1"/>
+                <line x1="246" y1="295" x2="282" y2="295" stroke="#7E7699" stroke-width="1"/>
+                <circle cx="264" cy="295" r="3" fill="#232036"/>
+              </g>
+
+              <path d="M332 295 L302 294 L274 264 L314 264 Z" fill="none" stroke="#D18F6B" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M264 295 L276 254 L268 252" fill="none" stroke="#D18F6B" stroke-width="3" stroke-linecap="round"/>
+              <line x1="302" y1="294" x2="314" y2="256" stroke="#232036" stroke-width="2.6" stroke-linecap="round"/>
+              <rect x="307" y="253" width="14" height="4" rx="2" fill="#232036"/>
+
+              <g class="breathe">
+                <path d="M308 256 L296 276 L298 296" stroke="#272940" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <path d="M312 256 L306 284 L305 310" stroke="#1E2033" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <rect x="292" y="294" width="12" height="5.5" rx="2.5" fill="#E8DFD8"/>
+                <rect x="297" y="308" width="13" height="5.5" rx="2.5" fill="#E8DFD8"/>
+
+                <path d="M294 212 C292 228, 294 246, 298 258 L320 258 C322 244, 320 226, 316 212 C311 207, 299 207, 294 212 Z" fill="${topFill}"/>
+                <path d="M294 214 C292 228, 294 244, 297 256" stroke="#FFD699" stroke-width="1.6" fill="none" opacity="0.72" stroke-linecap="round"/>
+
+                <path d="M298 220 L282 238 L272 253" stroke="${topFill}" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <circle cx="271" cy="253" r="4" fill="#D9A37E"/>
+
+                ${hairBack}
+                ${scarf}
+                <rect x="301" y="200" width="8" height="10" rx="4" fill="#C28B68"/>
+                <path d="M294 189 C294 179, 315 179, 315 191 C315 201, 307 205, 300 204 C295 203, 294 197, 294 189 Z" fill="#DDA682"/>
+                <circle cx="299" cy="191" r="1.3" fill="#241918"/>
+                <path d="M296 198 Q299 199.5 301.5 198.5" stroke="#8C5942" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+                ${hairTop}
+              </g>
+            </g>
+
+            <rect x="0" y="314" width="390" height="36" fill="url(#eBottomFade)"/>
+          </svg>`;
+      }
+
+      function buildNightScene(gender) {
+        const isBoy = gender === 'boy';
+        const hoodieFill = isBoy ? 'url(#nBoyHoodie)' : 'url(#nGirlHoodie)';
+        const sleeveFill = isBoy ? '#63534A' : '#6A76A8';
+        const hairBack = isBoy ? '' : `
+          <path class="hair-sway" d="M304 202 C314 208, 316 226, 311 238 C306 240, 301 232, 301 222 Z" fill="#1C1924"/>`;
+        const hairTop = isBoy
+          ? `<path d="M288 202 C288 192, 299 189, 308 194 C312 198, 311 206, 306 209 C303 203, 296 200, 288 202 Z" fill="#1C1924"/>`
+          : `<path d="M287 202 C287 191, 299 188, 309 194 C313 199, 312 209, 306 215 C303 207, 296 201, 287 202 Z" fill="#1C1924"/>`;
+
+        return `
+          <svg class="hero-scene-svg" viewBox="0 0 390 350" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="nMoonHalo" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#DCE9FF" stop-opacity="0.52"/>
+                <stop offset="55%" stop-color="#8FAFE0" stop-opacity="0.16"/>
+                <stop offset="100%" stop-color="#8FAFE0" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="nLanternGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFE4A3" stop-opacity="0.72"/>
+                <stop offset="60%" stop-color="#F2B863" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#F2B863" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="nLake" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4A6B8A" stop-opacity="0.75"/>
+                <stop offset="55%" stop-color="#2D466E" stop-opacity="0.88"/>
+                <stop offset="100%" stop-color="#1F2F56" stop-opacity="1"/>
+              </linearGradient>
+              <linearGradient id="nBoyHoodie" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#78665C"/>
+                <stop offset="100%" stop-color="#52443E"/>
+              </linearGradient>
+              <linearGradient id="nGirlHoodie" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#8895C7"/>
+                <stop offset="100%" stop-color="#5B6796"/>
+              </linearGradient>
+              <linearGradient id="nBottomFade" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1F2F56" stop-opacity="0"/>
+                <stop offset="100%" stop-color="#1F2F56" stop-opacity="1"/>
+              </linearGradient>
+              <filter id="nMistBlur"><feGaussianBlur stdDeviation="8"/></filter>
+            </defs>
+
+            <g fill="#F0F5FF">
+              <circle class="star-a" cx="212" cy="48" r="1.2"/>
+              <circle class="star-b" cx="264" cy="34" r="1.4"/>
+              <circle class="star-c" cx="352" cy="44" r="1.2"/>
+              <circle class="star-a" cx="294" cy="86" r="1"/>
+              <circle class="star-b" cx="182" cy="68" r="1"/>
+            </g>
+            <circle class="moon-halo" cx="322" cy="72" r="46" fill="url(#nMoonHalo)"/>
+            <path d="M326 57 A14 14 0 1 0 336 81 A11 11 0 1 1 326 57 Z" fill="#F2F6FF"/>
+
+            <path d="M0 246 Q78 194 168 218 Q256 180 390 206 L390 264 L0 264 Z" fill="#32496E" opacity="0.82"/>
+            <path d="M0 256 Q104 218 210 238 Q304 208 390 230 L390 268 L0 268 Z" fill="#263B5E" opacity="0.92"/>
+
+            <rect x="0" y="252" width="390" height="98" fill="url(#nLake)"/>
+            <g class="water-shimmer" stroke="#AFCBEE" stroke-linecap="round" opacity="0.42">
+              <line x1="74" y1="268" x2="152" y2="268" stroke-width="1.5"/>
+              <line x1="138" y1="278" x2="224" y2="278" stroke-width="1.3"/>
+              <line x1="286" y1="266" x2="342" y2="266" stroke-width="1.4"/>
+            </g>
+
+            <g class="mist-a" filter="url(#nMistBlur)">
+              <ellipse cx="164" cy="248" rx="140" ry="12" fill="#B6CEE6" opacity="0.42"/>
+            </g>
+            <g class="mist-b" filter="url(#nMistBlur)">
+              <ellipse cx="292" cy="260" rx="115" ry="10" fill="#9BB6D6" opacity="0.34"/>
+            </g>
+
+            <path d="M188 350 Q248 298 322 296 Q360 295 390 290 L390 350 Z" fill="#233852"/>
+            <circle cx="256" cy="296" r="24" fill="url(#nLanternGlow)"/>
+            <rect x="254" y="294" width="4" height="14" rx="1.5" fill="#19253B"/>
+            <rect x="252" y="288" width="8" height="7" rx="2" fill="#FFE6A8" stroke="#2D3C57" stroke-width="1"/>
+
+            <g class="night-walk-in">
+              <g class="night-walk-bob">
+                <ellipse cx="297" cy="309" rx="14" ry="3.5" fill="#121C33" opacity="0.45"/>
+
+                <g class="n-leg-b">
+                  <path d="M298 268 L302 288 L304 306" stroke="#222E47" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+                  <rect x="298" y="304" width="11" height="4.8" rx="2.2" fill="#DCE4F0"/>
+                </g>
+                <g class="n-leg-f">
+                  <path d="M294 268 L291 288 L290 306" stroke="#2D3C5C" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+                  <rect x="283" y="304" width="11" height="4.8" rx="2.2" fill="#FFFFFF"/>
+                </g>
+
+                <g class="breathe">
+                  <path d="M287 224 C285 240, 286 258, 289 270 L308 270 C310 256, 309 238, 306 224 C302 219, 291 219, 287 224 Z" fill="${hoodieFill}"/>
+                  <path d="M287 226 C285 240, 286 256, 288 268" stroke="#CFE0FA" stroke-width="1.3" opacity="0.55" fill="none" stroke-linecap="round"/>
+
+                  <g class="n-arm-swing">
+                    <path d="M296 232 L292 250 L294 264" stroke="${sleeveFill}" stroke-width="6.8" stroke-linecap="round" fill="none"/>
+                    <circle cx="294" cy="265" r="3.4" fill="#D9A786"/>
+                  </g>
+
+                  ${hairBack}
+                  <rect x="293" y="213" width="7" height="9" rx="3.5" fill="#C49172"/>
+                  <path d="M287 204 C287 195, 306 195, 306 206 C306 214, 299 218, 293 217 C288 216, 287 211, 287 204 Z" fill="#DDA988"/>
+                  <circle cx="291.5" cy="206" r="1.2" fill="#1C1924"/>
+                  <path d="M289 212 Q291.5 213.2 293.5 212.2" stroke="#8C5F4A" stroke-width="1" fill="none" stroke-linecap="round"/>
+                  ${hairTop}
+                </g>
+              </g>
+            </g>
+
+            <rect x="0" y="314" width="390" height="36" fill="url(#nBottomFade)"/>
+          </svg>`;
+      }
+
+      const ATMOSPHERES = {
+        morning: {
+          label: 'Morning',
+          greeting: 'Good morning, Harsh',
+          vibe: 'Fresh morning — sip slow and pick one win today.',
+          sampleTime: '08:45',
+          renderSvg: buildMorningScene
+        },
+        afternoon: {
+          label: 'Afternoon',
+          greeting: 'Good afternoon, Harsh',
+          vibe: 'Well done — keep going. Have you had lunch yet?',
+          sampleTime: '14:20',
+          renderSvg: buildAfternoonScene
+        },
+        evening: {
+          label: 'Evening',
+          greeting: 'Good evening, Harsh',
+          vibe: 'Golden hour — breathe, unwind, and close one loop.',
+          sampleTime: '18:25',
+          renderSvg: buildEveningScene
+        },
+        night: {
+          label: 'Night',
+          greeting: 'Hey Harsh, quiet hours.',
+          vibe: 'Ready to grind? One focused move tonight is enough.',
+          sampleTime: '21:49',
+          renderSvg: buildNightScene
+        }
+      };
+
+      function getAutoTod() {
+        const h = new Date().getHours();
+        if (h >= 5 && h < 12) return 'morning';
+        if (h >= 12 && h < 17) return 'afternoon';
+        if (h >= 17 && h < 20) return 'evening';
+        return 'night';
+      }
+
+      function resolveTod() {
+        return state.todChoice === 'auto' ? getAutoTod() : state.todChoice;
+      }
+
+      function renderAtmosphere(rerollGender, swapGender) {
+        const tod = resolveTod();
+        const cfg = ATMOSPHERES[tod];
+        const gender = resolveGender(rerollGender, swapGender);
+
+        document.documentElement.setAttribute('data-tod', tod);
+        document.getElementById('heroGreeting').textContent = cfg.greeting;
+        document.getElementById('heroVibe').textContent = cfg.vibe;
+        document.getElementById('phaseBadgeText').textContent = cfg.label;
+
+        updateClock();
+
+        const personLabel = document.getElementById('studioPersonLabel');
+        if (personLabel) {
+          personLabel.textContent = `Person: ${gender === 'boy' ? 'Boy' : 'Girl'} · Replay`;
+        }
+
+        const mount = document.getElementById('heroSceneMount');
+        mount.innerHTML = '';
+        void mount.offsetWidth;
+        mount.innerHTML = cfg.renderSvg(gender);
+
+        document.querySelectorAll('.tod-btn').forEach(b => {
+          b.setAttribute('aria-pressed', b.dataset.todChoice === state.todChoice ? 'true' : 'false');
+        });
+        document.querySelectorAll('.char-btn').forEach(b => {
+          b.setAttribute('aria-pressed', b.dataset.charChoice === state.charChoice ? 'true' : 'false');
+        });
+      }
+
+      /* ========================================================================
+         Metrics & Rendering
+         ======================================================================== */
+      function getIdleDays(goalId) {
+        const logs = state.logs.filter(l => l.goalId === goalId);
+        if (!logs.length) return null;
+        const latest = logs.reduce((m, l) => (l.date > m ? l.date : m), logs[0].date);
+        return Math.max(0, diffDays(latest, TODAY_ISO));
+      }
+
+      function getSummaryMetrics() {
+        const last14 = getLastNDays(14);
+        const set14 = new Set(last14);
+        let weekMins = 0;
+        const weekDays = new Set();
+        const days14 = new Set();
+        const goalsTouchedWeek = new Set();
+
+        state.logs.forEach(l => {
+          if (l.date >= WEEK_START_ISO && l.date <= TODAY_ISO) {
+            weekMins += Number(l.minutes) || 0;
+            weekDays.add(l.date);
+            goalsTouchedWeek.add(l.goalId);
+          }
+          if (set14.has(l.date)) days14.add(l.date);
+        });
+
+        const appsSent = state.applications.filter(a => a.stage !== 'wishlist').length;
+        return {
+          weekHours: (weekMins / 60).toFixed(1),
+          weekDays: weekDays.size,
+          days14: days14.size,
+          goalsTouchedWeek: goalsTouchedWeek.size,
+          appsSent
+        };
+      }
+
+      function getAttentionState() {
+        const azIdle = getIdleDays('az900');
+        const daysToAz = diffDays(TODAY_ISO, getAzDue());
+        if (azIdle === null) {
+          return {
+            text: `AZ-900 is ${dueLabel(daysToAz)}. Nothing logged yet.`,
+            tone: 'coral'
+          };
+        }
+
+        let worst = null, worstScore = -1;
+        state.goals.forEach(g => {
+          const idle = getIdleDays(g.id);
+          const sc = idle === null ? 999 : idle;
+          if (sc > worstScore) { worstScore = sc; worst = g; }
+        });
+
+        if (worstScore === 999) {
+          return { text: `${worst.shortName} has nothing logged yet. Next: ${worst.nextStep}.`, tone: 'coral' };
+        }
+        if (worstScore >= 7) {
+          return { text: `${worst.shortName} has been idle for ${worstScore} days. Next: ${worst.nextStep}.`, tone: 'coral' };
+        }
+        if (worstScore >= 3) {
+          return { text: `${worst.shortName} is at ${worstScore} days idle. A 15-minute move resets it.`, tone: 'amber' };
+        }
+        return { text: `All four goals have recent momentum. Stay calm and steady.`, tone: 'sage' };
+      }
+
+      function renderSummaryAndCurve() {
+        const m = getSummaryMetrics();
+        const att = getAttentionState();
+
+        document.getElementById('heroHoursNum').textContent = `${m.weekHours}h`;
+        document.getElementById('heroStatLine').textContent = `${m.weekDays} active day${m.weekDays === 1 ? '' : 's'} this wk · ${m.days14} in 14d`;
+        document.getElementById('heroAttentionLine').textContent = att.text;
+
+        const pulseText = `Steady pace — ${m.weekDays} active day${m.weekDays === 1 ? '' : 's'} this week across ${m.goalsTouchedWeek} goal${m.goalsTouchedWeek === 1 ? '' : 's'}.`;
+        document.getElementById('cardPulse').innerHTML = `
+          <span class="status-dot ${att.tone}" aria-hidden="true"></span>
+          <span>${escapeHtml(pulseText)}</span>`;
+
+        document.getElementById('statHours').textContent = `${m.weekHours}h`;
+        document.getElementById('statWeekDays').textContent = `${m.weekDays} / 7`;
+        document.getElementById('stat14Days').textContent = `${m.days14} / 14`;
+        document.getElementById('statApps').textContent = String(m.appsSent);
+
+        // 14-Day Connected SVG Spline Curve (6 Dec – 19 Dec)
+        const days = getLastNDays(14);
+        document.getElementById('curveRange').textContent = `${formatShortDate(days[0])} – ${formatShortDate(days[days.length - 1])}`;
+        const minsByDay = {};
+        state.logs.forEach(l => {
+          minsByDay[l.date] = (minsByDay[l.date] || 0) + (Number(l.minutes) || 0);
+        });
+
+        const vals = days.map(d => minsByDay[d] || 0);
+        const maxVal = Math.max(120, ...vals);
+        const stepX = 36;
+        const padX = 18;
+        const w = padX * 2 + stepX * (days.length - 1);
+        const topY = 22;
+        const baseY = 64;
+
+        const pts = vals.map((v, i) => ({
+          x: padX + i * stepX,
+          y: baseY - (v / maxVal) * (baseY - topY),
+          v,
+          dayNum: parseISO(days[i]).getDate(),
+          iso: days[i]
+        }));
+
+        // Smooth cubic spline path
+        let dPath = `M ${pts[0].x},${pts[0].y.toFixed(1)}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[i];
+          const p1 = pts[i + 1];
+          const mx = ((p0.x + p1.x) / 2).toFixed(1);
+          dPath += ` C ${mx},${p0.y.toFixed(1)} ${mx},${p1.y.toFixed(1)} ${p1.x},${p1.y.toFixed(1)}`;
+        }
+
+        const nodesHtml = pts.map(p => `
+          <g>
+            ${p.v > 0 ? `<text x="${p.x}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="500" fill="var(--ink)">${p.v}m</text>` : ''}
+            <circle cx="${p.x}" cy="${p.y.toFixed(1)}" r="${p.v > 0 ? 3.8 : 2.2}" fill="${p.v > 0 ? 'var(--curve-node)' : 'var(--ink-muted)'}" opacity="${p.v > 0 ? 1 : 0.45}"/>
+            <text x="${p.x}" y="84" text-anchor="middle" font-size="10.5" fill="${p.iso === TODAY_ISO ? 'var(--ink)' : 'var(--ink-muted)'}" font-weight="${p.iso === TODAY_ISO ? 600 : 400}">${p.dayNum}</text>
+          </g>`).join('');
+
+        document.getElementById('activityCurveMount').innerHTML = `
+          <svg width="${w}" height="92" viewBox="0 0 ${w} 92" style="display:block;">
+            <path d="${dPath}" fill="none" stroke="var(--curve-stroke)" stroke-width="1.8" stroke-linecap="round"/>
+            ${nodesHtml}
+          </svg>`;
+      }
+
+      function getCarouselSlides() {
+        const daysToAz = diffDays(TODAY_ISO, getAzDue());
+        const byId = id => state.goals.find(g => g.id === id) || { nextStep: '', shortName: id };
+        const job = byId('job'), az = byId('az900'), tr = byId('trading'), ct = byId('content');
+        return [
+          { kicker: 'Priority #1 next step', text: job.nextStep, right: job.shortName },
+          { kicker: `AZ-900 ${dueLabel(daysToAz)}`, text: az.nextStep, right: daysToAz >= 0 ? `${daysToAz}d left` : 'Overdue' },
+          { kicker: 'Trading & Content', text: `${tr.nextStep} · ${ct.nextStep}`, right: '2 moves' }
+        ];
+      }
+
+      function renderCarousel() {
+        const slides = getCarouselSlides();
+        const s = slides[carouselIndex % slides.length];
+        document.getElementById('carouselKicker').textContent = s.kicker;
+        document.getElementById('carouselText').textContent = s.text;
+        document.getElementById('carouselRight').textContent = s.right;
+
+        document.getElementById('carouselDots').innerHTML = slides.map((_, idx) => `
+          <button type="button" class="c-dot-btn" data-slide="${idx}" aria-label="Slide ${idx + 1}" aria-current="${idx === carouselIndex}">
+            <span class="c-dot"></span>
+          </button>`).join('');
+      }
+
+      function renderGoals() {
+        const last14 = getLastNDays(14);
+        const list = document.getElementById('goalList');
+
+        list.innerHTML = state.goals.map(g => {
+          const idle = getIdleDays(g.id);
+          let valText = 'Not started', subText = '0 logs', tone = 'coral';
+
+          if (idle === null) {
+            valText = '14+d';
+            subText = 'Not started';
+            tone = 'coral';
+          } else if (idle === 0) {
+            valText = '0d';
+            subText = 'Active today';
+            tone = 'sage';
+          } else if (idle <= 2) {
+            valText = `${idle}d`;
+            subText = 'days idle';
+            tone = '';
+          } else if (idle <= 6) {
+            valText = `${idle}d`;
+            subText = 'days idle';
+            tone = 'amber';
+          } else {
+            valText = `${idle}d`;
+            subText = 'days idle';
+            tone = 'coral';
+          }
+
+          const minsByDay = {};
+          state.logs.forEach(l => {
+            if (l.goalId === g.id) minsByDay[l.date] = (minsByDay[l.date] || 0) + (Number(l.minutes) || 0);
+          });
+
+          const stripHtml = last14.map(iso => {
+            const m = minsByDay[iso] || 0;
+            const h = m > 0 ? Math.min(16, Math.max(7, Math.round(6 + (m / 120) * 10))) : 4;
+            return `<span class="micro-tick ${m > 0 ? 'on' : ''}" style="height:${h}px" title="${formatShortDate(iso)}: ${m}m"></span>`;
+          }).join('');
+
+          const doneCount = g.milestones.filter(m => m.done).length;
+          const isOpen = expandedMilestones.has(g.id);
+
+          const msHtml = g.milestones.map(m => `
+            <button type="button" class="ms-btn ${m.done ? 'done' : ''}" data-goal="${g.id}" data-ms="${m.id}" aria-pressed="${m.done}">
+              <span class="ms-check" aria-hidden="true">
+                ${m.done ? `<svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"><polyline points="2.5 7.5 5.5 10.5 11.5 3.5"/></svg>` : ''}
+              </span>
+              <span>${escapeHtml(m.label)}</span>
+            </button>`).join('');
+
+          return `
+            <article class="goal-row">
+              <div class="goal-main">
+                <div>
+                  <div class="goal-title-line">
+                    <h3 class="goal-name">${escapeHtml(g.name)}</h3>
+                    <span class="goal-badge ${g.urgent && idle === null ? 'urgent' : ''}">${escapeHtml(g.badge)}</span>
+                  </div>
+                  <p class="goal-next">Next: ${escapeHtml(g.nextStep)}</p>
+                </div>
+                <div class="idle-hero">
+                  <div class="idle-val tabular ${tone}">${valText}</div>
+                  <div class="idle-sub">${subText}</div>
+                </div>
+              </div>
+              <div class="goal-controls">
+                <div class="micro-strip" aria-label="14-day activity">${stripHtml}</div>
+                <div class="goal-btns">
+                  <button type="button" class="text-btn toggle-ms-btn" data-goal="${g.id}" aria-expanded="${isOpen}">
+                    ${doneCount}/${g.milestones.length} steps
+                  </button>
+                  <button type="button" class="pill-action quick-log-btn" data-goal="${g.id}">+ Log</button>
+                </div>
+              </div>
+              <div class="milestone-list ${isOpen ? '' : 'hidden'}">${msHtml}</div>
+            </article>`;
+        }).join('');
+      }
+
+      function renderGoalChips() {
+        document.getElementById('sheetGoalChips').innerHTML = state.goals.map(g => `
+          <button type="button" class="choice-chip goal-chip" data-goal="${g.id}" aria-pressed="${g.id === selectedGoalId}">
+            ${escapeHtml(g.shortName)}
+          </button>`).join('');
+      }
+
+      function renderJobs() {
+        const counts = {};
+        STAGES.forEach(s => counts[s.id] = 0);
+        state.applications.forEach(a => { if (counts[a.stage] !== undefined) counts[a.stage]++; });
+
+        document.getElementById('stageStrip').innerHTML = STAGES.map(s => `
+          <div class="stage-chip">
+            <span class="stage-count tabular">${counts[s.id]}</span>
+            <span class="stage-name">${s.label}</span>
+          </div>`).join('');
+
+        const container = document.getElementById('appsContainer');
+        if (!state.applications.length) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <p class="empty-title">No applications yet</p>
+              <p class="empty-desc">First step: get proper salary slips from your current employer and list 10 target companies.</p>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = state.applications.map(a => `
+          <div class="app-row">
+            <div class="app-top">
+              <div>
+                <div class="app-co">${escapeHtml(a.company)}</div>
+                <div class="app-role">${escapeHtml(a.role)} · ${formatShortDate(a.date)}</div>
+              </div>
+              <button type="button" class="icon-btn del-app-btn" data-app="${a.id}" aria-label="Remove ${escapeHtml(a.company)}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <div class="stage-select-row" role="group" aria-label="Stage for ${escapeHtml(a.company)}">
+              ${STAGES.map(s => `
+                <button type="button" class="stage-opt set-stage-btn" data-app="${a.id}" data-stage="${s.id}" aria-pressed="${a.stage === s.id}">
+                  ${s.label}
+                </button>`).join('')}
+            </div>
+          </div>`).join('');
+      }
+
+      function renderReminders() {
+        document.getElementById('reminderList').innerHTML = state.reminders.map(r => `
+          <div class="rem-row ${r.on ? '' : 'off'}">
+            <div>
+              <span class="rem-time">${escapeHtml(r.time)}</span>
+              <span class="rem-label">${escapeHtml(r.label)}</span>
+            </div>
+            <button type="button" class="oneui-switch" role="switch" aria-checked="${r.on}" data-rem="${r.id}" aria-label="Toggle ${escapeHtml(r.label)}">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </button>
+          </div>`).join('');
+      }
+
+      function renderRecentEntries() {
+        const map = {};
+        state.goals.forEach(g => { map[g.id] = g.shortName; });
+        document.getElementById('entryList').innerHTML = state.logs.slice(0, 6).map(l => `
+          <div class="log-row">
+            <span class="log-date">${formatShortDate(l.date)}</span>
+            <div>
+              <span class="log-goal">${escapeHtml(map[l.goalId] || l.goalId)}</span>
+              <span class="log-note">${escapeHtml(l.note)}</span>
+            </div>
+            <span class="log-mins">${l.minutes} min</span>
+          </div>`).join('');
+      }
+
+      function renderAll() {
+        refreshDates();
+        renderSummaryAndCurve();
+        renderCarousel();
+        renderGoals();
+        renderGoalChips();
+        renderJobs();
+        renderReminders();
+        renderRecentEntries();
+      }
+
+      /* ========================================================================
+         Viewport, Sheet & Toast
+         ======================================================================== */
+      function applyViewport(mode) {
+        viewportMode = mode;
+        const stage = document.getElementById('stage');
+        const app = document.getElementById('appContainer');
+        const isMobile = mode === 'mobile' || window.innerWidth < 520;
+
+        stage.classList.toggle('framed', mode === 'mobile');
+        document.body.classList.toggle('in-mobile-studio', mode === 'mobile');
+        app.classList.toggle('mobile-mode', isMobile);
+
+        document.querySelectorAll('[data-viewport]').forEach(btn => {
+          btn.setAttribute('aria-pressed', btn.dataset.viewport === mode ? 'true' : 'false');
+        });
+      }
+
+      const sheet = document.getElementById('logSheet');
+
+      function openSheet(goalId) {
+        if (goalId) selectedGoalId = goalId;
+        renderGoalChips();
+        sheet.classList.add('open');
+        sheet.setAttribute('aria-hidden', 'false');
+        setTimeout(() => document.getElementById('logNote').focus(), 200);
+      }
+
+      function closeSheet() {
+        sheet.classList.remove('open');
+        sheet.setAttribute('aria-hidden', 'true');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('visible'), 3400);
+      }
+
+      /* ========================================================================
+         Event Listeners
+         ======================================================================== */
+      document.querySelectorAll('[data-viewport]').forEach(btn => {
+        btn.addEventListener('click', () => applyViewport(btn.dataset.viewport));
+      });
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth < 520) {
+          document.getElementById('appContainer').classList.add('mobile-mode');
+        } else {
+          applyViewport(viewportMode);
+        }
+      });
+
+      document.querySelectorAll('.tod-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.todChoice = btn.dataset.todChoice;
+          saveSettings();
+          renderAtmosphere(true, false);
+        });
+      });
+
+      document.querySelectorAll('.char-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.charChoice = btn.dataset.charChoice;
+          saveSettings();
+          renderAtmosphere(true, false);
+        });
+      });
+
+      document.getElementById('phaseBadgeBtn').addEventListener('click', () => {
+        const order = ['morning', 'afternoon', 'evening', 'night'];
+        const curr = resolveTod();
+        state.todChoice = order[(order.indexOf(curr) + 1) % order.length];
+        saveSettings();
+        renderAtmosphere(true, false);
+      });
+
+      document.getElementById('heroReplayBtn').addEventListener('click', () => {
+        renderAtmosphere(false, true);
+      });
+
+      document.getElementById('studioReplayBtn').addEventListener('click', () => {
+        renderAtmosphere(false, true);
+      });
+
+      document.getElementById('carouselCard').addEventListener('click', (e) => {
+        const dot = e.target.closest('.c-dot-btn');
+        if (dot) carouselIndex = parseInt(dot.dataset.slide, 10) || 0;
+        else carouselIndex = (carouselIndex + 1) % 3;
+        renderCarousel();
+      });
+
+      document.querySelectorAll('.nav-item[data-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+          btn.classList.add('active');
+          const target = document.getElementById(btn.dataset.jump);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (btn.dataset.jump !== 'sec-overview') {
+              target.classList.remove('card-flash');
+              void target.offsetWidth;
+              target.classList.add('card-flash');
+            }
+          }
+        });
+      });
+
+      document.getElementById('openLogSheetBtn').addEventListener('click', () => openSheet());
+      document.getElementById('closeSheetBtn').addEventListener('click', closeSheet);
+      sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+      document.getElementById('goalList').addEventListener('click', (e) => {
+        const tBtn = e.target.closest('.toggle-ms-btn');
+        if (tBtn) {
+          const id = tBtn.dataset.goal;
+          if (expandedMilestones.has(id)) expandedMilestones.delete(id);
+          else expandedMilestones.add(id);
+          renderGoals();
+          return;
+        }
+        const msBtn = e.target.closest('.ms-btn');
+        if (msBtn) {
+          const g = state.goals.find(x => x.id === msBtn.dataset.goal);
+          const m = g && g.milestones.find(x => x.id === msBtn.dataset.ms);
+          if (m) {
+            m.done = !m.done;
+            renderGoals();
+            persist(sb.from('milestones').update({ done: m.done, done_at: m.done ? new Date().toISOString() : null }).eq('id', m.id));
+          }
+          return;
+        }
+        const qLog = e.target.closest('.quick-log-btn');
+        if (qLog) openSheet(qLog.dataset.goal);
+      });
+
+      document.getElementById('sheetGoalChips').addEventListener('click', (e) => {
+        const chip = e.target.closest('.goal-chip');
+        if (!chip) return;
+        selectedGoalId = chip.dataset.goal;
+        renderGoalChips();
+      });
+
+      document.querySelectorAll('.min-chip').forEach(b => {
+        b.addEventListener('click', () => {
+          document.getElementById('logMins').value = b.dataset.mins;
+        });
+      });
+
+      document.getElementById('logForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const noteEl = document.getElementById('logNote');
+        const mins = Math.min(600, Math.max(1, parseInt(document.getElementById('logMins').value, 10) || 15));
+        const note = noteEl.value.trim();
+        if (!note) return;
+
+        refreshDates();
+        const goal = state.goals.find(g => g.id === selectedGoalId);
+        const submitBtn = e.submitter || e.target.querySelector('[type="submit"]');
+        submitBtn.disabled = true;
+        const row = await persist(
+          sb.from('logs').insert({ goal_id: selectedGoalId, entry_date: TODAY_ISO, note, minutes: mins }).select().single(),
+          'Could not save the entry. Try again.'
+        );
+        submitBtn.disabled = false;
+        if (!row) return;
+        state.logs.unshift({ id: row.id, date: row.entry_date, goalId: row.goal_id, note: row.note, minutes: row.minutes });
+        renderAll();
+        noteEl.value = '';
+        closeSheet();
+        showToast(`Logged ${mins} min on ${goal ? goal.shortName : selectedGoalId} — days idle reset to 0.`);
+      });
+
+      const appForm = document.getElementById('appForm');
+      document.getElementById('toggleAppFormBtn').addEventListener('click', () => {
+        appForm.classList.toggle('hidden');
+        if (!appForm.classList.contains('hidden')) document.getElementById('appCompany').focus();
+      });
+      document.getElementById('cancelAppBtn').addEventListener('click', () => appForm.classList.add('hidden'));
+
+      appForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const company = document.getElementById('appCompany').value.trim();
+        const role = document.getElementById('appRole').value.trim();
+        const stage = document.getElementById('appStage').value;
+        const date = document.getElementById('appDate').value || TODAY_ISO;
+        if (!company || !role) return;
+
+        const row = await persist(
+          sb.from('applications').insert({ company, role, stage, applied_on: date }).select().single(),
+          'Could not save the application. Try again.'
+        );
+        if (!row) return;
+        state.applications.unshift({ id: row.id, company: row.company, role: row.role, stage: row.stage, date: row.applied_on });
+        renderJobs();
+        renderSummaryAndCurve();
+        appForm.reset();
+        document.getElementById('appDate').value = TODAY_ISO;
+        appForm.classList.add('hidden');
+        showToast(`Added ${company} (${stage})`);
+      });
+
+      document.getElementById('appsContainer').addEventListener('click', (e) => {
+        const st = e.target.closest('.set-stage-btn');
+        if (st) {
+          const app = state.applications.find(a => a.id === st.dataset.app);
+          if (app) {
+            app.stage = st.dataset.stage;
+            renderJobs(); renderSummaryAndCurve();
+            persist(sb.from('applications').update({ stage: app.stage, updated_at: new Date().toISOString() }).eq('id', app.id));
+          }
+          return;
+        }
+        const del = e.target.closest('.del-app-btn');
+        if (del) {
+          const appId = del.dataset.app;
+          state.applications = state.applications.filter(a => a.id !== appId);
+          renderJobs(); renderSummaryAndCurve();
+          persist(sb.from('applications').delete().eq('id', appId));
+          showToast('Application removed');
+        }
+      });
+
+      const remForm = document.getElementById('remForm');
+      document.getElementById('toggleRemFormBtn').addEventListener('click', () => {
+        remForm.classList.toggle('hidden');
+        if (!remForm.classList.contains('hidden')) document.getElementById('remTime').focus();
+      });
+      document.getElementById('cancelRemBtn').addEventListener('click', () => remForm.classList.add('hidden'));
+
+      remForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const time = document.getElementById('remTime').value.trim();
+        const label = document.getElementById('remLabel').value.trim();
+        if (!/^\d{2}:\d{2}/.test(time) || !label) return;
+        const row = await persist(
+          sb.from('reminders').insert({ remind_at: time, label, is_on: true }).select().single(),
+          'Could not save the reminder. Try again.'
+        );
+        if (!row) return;
+        state.reminders.push(toReminder(row));
+        state.reminders.sort((a, b) => a.raw.localeCompare(b.raw));
+        renderReminders();
+        remForm.reset();
+        document.getElementById('remTime').value = '20:30';
+        remForm.classList.add('hidden');
+        showToast('Reminder added');
+      });
+
+      document.getElementById('reminderList').addEventListener('click', (e) => {
+        const sw = e.target.closest('.oneui-switch');
+        if (!sw) return;
+        const r = state.reminders.find(x => x.id === sw.dataset.rem);
+        if (r) {
+          r.on = !r.on;
+          renderReminders();
+          persist(sb.from('reminders').update({ is_on: r.on }).eq('id', r.id));
+        }
+      });
+
+      /* ========================================================================
+         Auth Gate & Boot
+         ======================================================================== */
+      const gate = document.getElementById('authGate');
+      const authCard = document.getElementById('authCard');
+      const authLoading = document.getElementById('authLoading');
+      const authMsg = document.getElementById('authMsg');
+      const authSubmit = document.getElementById('authSubmit');
+      const authModeBtn = document.getElementById('authModeBtn');
+      let authMode = 'signin';
+
+      function setAuthMsg(text, isErr) {
+        authMsg.textContent = text || '';
+        authMsg.classList.toggle('err', !!isErr);
+      }
+
+      function showGate(loading) {
+        gate.classList.remove('hidden');
+        authLoading.classList.toggle('hidden', !loading);
+        authCard.classList.toggle('hidden', !!loading);
+      }
+
+      function hideGate() { gate.classList.add('hidden'); }
+
+      authModeBtn.addEventListener('click', () => {
+        authMode = authMode === 'signin' ? 'signup' : 'signin';
+        authSubmit.textContent = authMode === 'signin' ? 'Sign in' : 'Create account';
+        authModeBtn.textContent = authMode === 'signin' ? 'First time? Create account' : 'Have an account? Sign in';
+        document.getElementById('authPassword').autocomplete = authMode === 'signin' ? 'current-password' : 'new-password';
+        setAuthMsg('');
+      });
+
+      document.getElementById('authForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPassword').value;
+        authSubmit.disabled = true;
+        setAuthMsg(authMode === 'signin' ? 'Signing in…' : 'Creating account…');
+        try {
+          if (authMode === 'signup') {
+            const { data, error } = await sb.auth.signUp({ email, password });
+            if (error) throw error;
+            if (!data.session) {
+              setAuthMsg('Check your inbox and click the confirmation link, then come back and sign in.');
+              authModeBtn.click();
+              setAuthMsg('Confirmation email sent. Click the link, then sign in here.');
+              return;
+            }
+            await enterApp(data.session.user);
+          } else {
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            await enterApp(data.user);
+          }
+        } catch (err) {
+          setAuthMsg(err.message || 'Something went wrong.', true);
+        } finally {
+          authSubmit.disabled = false;
+        }
+      });
+
+      async function enterApp(user) {
+        currentUser = user;
+        showGate(true);
+        try {
+          await loadAll();
+          refreshDates();
+          renderAtmosphere(false);
+          renderAll();
+          document.getElementById('appDate').value = TODAY_ISO;
+          hideGate();
+        } catch (err) {
+          console.error(err);
+          showGate(false);
+          setAuthMsg('Signed in, but loading your data failed: ' + (err.message || err), true);
+        }
+      }
+
+      document.getElementById('signOutBtn').addEventListener('click', async () => {
+        await sb.auth.signOut();
+        currentUser = null;
+        setAuthMsg('');
+        showGate(false);
+      });
+
+      // Coming back to the app (phone unlock, tab switch): pull the latest from the other device
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && currentUser && Date.now() - lastLoadAt > 30000) {
+          reloadAndRender();
+        }
+      });
+
+      // Keep the hero clock live without restarting the scene animation
+      setInterval(() => { if (currentUser) { refreshDates(); updateClock(); } }, 30000);
+
+      // Init: laptop/desktop opens full-width, phones get the phone layout
+      applyViewport(window.innerWidth >= 900 ? 'desktop' : 'mobile');
+      renderAtmosphere(false);
+      showGate(true);
+      sb.auth.getSession().then(({ data }) => {
+        if (data && data.session) enterApp(data.session.user);
+        else showGate(false);
+      });
+      sb.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') { currentUser = null; showGate(false); }
+      });
+    })();
+  </script>
+</body>
+</html>
