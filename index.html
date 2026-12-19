@@ -1472,6 +1472,51 @@
     .auth-loading { font-size: 14px; color: var(--ink-secondary); text-align: center; }
     .btn-primary[disabled] { opacity: 0.55; cursor: progress; }
 
+    /* ==========================================================================
+       10. LAYOUT FIXES (real app: no preview frame, aligned edges)
+       ========================================================================== */
+    .stage:not(.framed) .phone-shell { height: 100vh; height: 100dvh; }
+
+    /* Hero: date + actions on top, greeting block under it, character bottom-right */
+    .weather-hero { justify-content: flex-start; min-height: 340px; padding: 18px 32px 28px; }
+    .app-container:not(.mobile-mode) .weather-hero { min-height: 330px; padding: 26px 46px 34px; }
+    .hero-date { font-size: 15px; font-weight: 500; color: var(--ink); letter-spacing: -0.005em; }
+    .hero-mini-btn {
+      width: 40px; height: 40px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--pill-bg); border: 1px solid var(--pill-border); color: var(--ink);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      transition: background-color var(--t-fast), transform var(--t-fast);
+    }
+    .hero-mini-btn:hover { background: var(--card-bg-hover); }
+    .hero-mini-btn:active { transform: scale(0.94); }
+    .hero-left { max-width: 80%; margin-top: 22px; }
+    .app-container:not(.mobile-mode) .hero-left { max-width: 52%; margin-top: 34px; }
+    .hero-greeting { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 10px; }
+    .app-container:not(.mobile-mode) .hero-greeting { font-size: 34px; }
+    .hero-vibe-btn { display: block; text-align: left; padding: 0; cursor: pointer; }
+    .hero-vibe { display: block; font-size: 14.5px; line-height: 1.45; color: var(--ink); opacity: 0.86; margin: 0; }
+    .hero-tap { display: block; margin-top: 8px; font-size: 12px; color: var(--ink-muted); }
+
+    /* Desktop: keep the illustration at its natural shape on the right, fade its left edge,
+       so the character is never cropped */
+    .app-container:not(.mobile-mode) .hero-scene-mount {
+      left: auto; right: 0; width: auto; aspect-ratio: 390 / 350;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 28%);
+              mask-image: linear-gradient(to right, transparent 0%, #000 28%);
+    }
+
+    /* Cards share one left/right edge with the hero text */
+    .cards-stack { padding: 0 14px 28px; margin-top: -14px; }
+    .app-container:not(.mobile-mode) .cards-stack { padding: 0 28px 48px; }
+    .curve-scroll { overflow-x: hidden; }
+    #activityCurveMount svg { width: 100%; }
+    .stage-row { overflow-x: visible; }
+    .stage-chip { min-width: 0; padding: 8px 2px; }
+    .stage-name { font-size: 10.5px; white-space: nowrap; }
+    .pulse-lead { align-items: flex-start; line-height: 1.42; }
+    .pulse-lead .status-dot { margin-top: 6px; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -1482,44 +1527,10 @@
     }
   </style>
 </head>
-<body class="in-mobile-studio">
-
-  <!-- Desktop Studio Preview Bar (>= 520px only — NO Light/Dark Toggle) -->
-  <header class="studio-bar" aria-label="Preview studio controls">
-    <div class="studio-left">
-      <span class="studio-brand">Harsh HQ</span>
-    </div>
-
-    <div class="studio-controls">
-      <div class="seg-group" role="group" aria-label="Time of day">
-        <button type="button" class="seg-btn tod-btn" data-tod-choice="auto" aria-pressed="true">Auto</button>
-        <button type="button" class="seg-btn tod-btn" data-tod-choice="morning" aria-pressed="false">Morning</button>
-        <button type="button" class="seg-btn tod-btn" data-tod-choice="afternoon" aria-pressed="false">Afternoon</button>
-        <button type="button" class="seg-btn tod-btn" data-tod-choice="evening" aria-pressed="false">Evening</button>
-        <button type="button" class="seg-btn tod-btn" data-tod-choice="night" aria-pressed="false">Night</button>
-      </div>
-
-      <div class="seg-group" role="group" aria-label="Character">
-        <button type="button" class="seg-btn char-btn" data-char-choice="random" aria-pressed="true">Random</button>
-        <button type="button" class="seg-btn char-btn" data-char-choice="boy" aria-pressed="false">Boy</button>
-        <button type="button" class="seg-btn char-btn" data-char-choice="girl" aria-pressed="false">Girl</button>
-      </div>
-
-      <div class="seg-group" role="group" aria-label="Viewport mode">
-        <button type="button" class="seg-btn" data-viewport="mobile" aria-pressed="true">Mobile</button>
-        <button type="button" class="seg-btn" data-viewport="desktop" aria-pressed="false">Desktop</button>
-      </div>
-
-      <button type="button" id="studioReplayBtn" class="studio-icon-btn" aria-label="Swap person and replay animation">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-        <span id="studioPersonLabel">Person: Boy · Replay</span>
-      </button>
-
-    </div>
-  </header>
+<body>
 
   <!-- Preview Stage -->
-  <div id="stage" class="stage framed">
+  <div id="stage" class="stage">
     <div id="appContainer" class="phone-shell app-container mobile-mode">
 
       <div id="appScroll" class="app-scroll">
@@ -1529,28 +1540,23 @@
           <div id="heroSceneMount" class="hero-scene-mount" aria-hidden="true"></div>
 
           <div class="hero-topbar">
-            <span class="hero-brand">Harsh HQ</span>
+            <span id="heroDateTimeLine" class="hero-date tabular">Sat, 19 Dec</span>
             <div class="hero-top-actions">
-              <button type="button" id="phaseBadgeBtn" class="phase-badge" aria-label="Cycle time of day">
-                <span class="phase-dot" aria-hidden="true"></span>
-                <span id="phaseBadgeText">Night</span>
+              <button type="button" id="heroReplayBtn" class="hero-mini-btn" aria-label="Swap character" title="Swap character">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
               </button>
-              <button type="button" id="heroReplayBtn" class="replay-btn" aria-label="Replay character animation" title="Replay animation">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              <button type="button" id="heroSignOutBtn" class="hero-mini-btn" aria-label="Sign out" title="Sign out">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
               </button>
             </div>
           </div>
 
-          <!-- Left Uncluttered Column -->
           <div class="hero-left">
-            <h1 id="heroHoursNum" class="hero-giant-num tabular">1.3h</h1>
-            <div id="heroGreeting" class="hero-greeting">Hey Harsh, quiet hours.</div>
-            <div id="heroVibe" class="hero-vibe">Ready to grind? One focused move tonight is enough.</div>
-            <div class="hero-meta-stack">
-              <div id="heroStatLine" class="tabular">2 active days this wk · 6 in 14d</div>
-              <div id="heroAttentionLine">AZ-900 due in 12d · nothing logged</div>
-              <div id="heroDateTimeLine" class="tabular">Sat, 19 Dec · 21:49</div>
-            </div>
+            <h1 id="heroGreeting" class="hero-greeting">Good night, Harsh</h1>
+            <button type="button" id="heroVibeBtn" class="hero-vibe-btn" aria-label="Show another line">
+              <span id="heroVibe" class="hero-vibe"></span>
+              <span class="hero-tap">Tap for another line</span>
+            </button>
           </div>
         </section>
 
@@ -1890,7 +1896,6 @@
       let state = getDefaultState();
       let currentUser = null;
       let lastLoadAt = 0;
-      let viewportMode = 'mobile';
       let currentPerson = Math.random() < 0.5 ? 'boy' : 'girl';
       let selectedGoalId = 'job';
       let expandedMilestones = new Set();
@@ -2042,9 +2047,7 @@
       function updateClock() {
         const now = new Date();
         const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][now.getDay()];
-        const cfg = ATMOSPHERES[resolveTod()];
-        const tStr = state.todChoice === 'auto' ? getLive24hTime() : cfg.sampleTime;
-        document.getElementById('heroDateTimeLine').textContent = `${wd}, ${formatShortDate(TODAY_ISO)} · ${tStr}`;
+        document.getElementById('heroDateTimeLine').textContent = `${wd}, ${formatShortDate(TODAY_ISO)}`;
       }
 
       function getLive24hTime() {
@@ -2545,12 +2548,41 @@
         },
         night: {
           label: 'Night',
-          greeting: 'Hey Harsh, quiet hours.',
+          greeting: 'Good night, Harsh',
           vibe: 'Ready to grind? One focused move tonight is enough.',
           sampleTime: '21:49',
           renderSvg: buildNightScene
         }
       };
+
+      const VIBES = {
+        morning: [
+          'Fresh morning — sip slow and pick one win today.',
+          'Do the hard thing first, before the day gets loud.',
+          '30 minutes of AZ-900 before work beats 2 hours "someday".'
+        ],
+        afternoon: [
+          'Well done — keep going. Have you had lunch yet?',
+          'Halfway through the day. One job move still counts.',
+          'Stuck? Switch goals for 15 minutes and come back.'
+        ],
+        evening: [
+          'Golden hour — breathe, unwind, and close one loop.',
+          'Before the evening slips away: one application, one log.',
+          'Wind down, but tick one box first.'
+        ],
+        night: [
+          'Quiet room, zero Slack pings. Even 20 focused minutes right now hits different.',
+          'Ready to grind? One focused move tonight is enough.',
+          'Log what you did today before you sleep. Small still counts.'
+        ]
+      };
+      let vibeIndex = 0;
+
+      function renderVibe() {
+        const lines = VIBES[resolveTod()];
+        document.getElementById('heroVibe').textContent = lines[vibeIndex % lines.length];
+      }
 
       function getAutoTod() {
         const h = new Date().getHours();
@@ -2561,7 +2593,7 @@
       }
 
       function resolveTod() {
-        return state.todChoice === 'auto' ? getAutoTod() : state.todChoice;
+        return getAutoTod();
       }
 
       function renderAtmosphere(rerollGender, swapGender) {
@@ -2571,27 +2603,13 @@
 
         document.documentElement.setAttribute('data-tod', tod);
         document.getElementById('heroGreeting').textContent = cfg.greeting;
-        document.getElementById('heroVibe').textContent = cfg.vibe;
-        document.getElementById('phaseBadgeText').textContent = cfg.label;
-
+        renderVibe();
         updateClock();
-
-        const personLabel = document.getElementById('studioPersonLabel');
-        if (personLabel) {
-          personLabel.textContent = `Person: ${gender === 'boy' ? 'Boy' : 'Girl'} · Replay`;
-        }
 
         const mount = document.getElementById('heroSceneMount');
         mount.innerHTML = '';
         void mount.offsetWidth;
         mount.innerHTML = cfg.renderSvg(gender);
-
-        document.querySelectorAll('.tod-btn').forEach(b => {
-          b.setAttribute('aria-pressed', b.dataset.todChoice === state.todChoice ? 'true' : 'false');
-        });
-        document.querySelectorAll('.char-btn').forEach(b => {
-          b.setAttribute('aria-pressed', b.dataset.charChoice === state.charChoice ? 'true' : 'false');
-        });
       }
 
       /* ========================================================================
@@ -2664,11 +2682,7 @@
         const m = getSummaryMetrics();
         const att = getAttentionState();
 
-        document.getElementById('heroHoursNum').textContent = `${m.weekHours}h`;
-        document.getElementById('heroStatLine').textContent = `${m.weekDays} active day${m.weekDays === 1 ? '' : 's'} this wk · ${m.days14} in 14d`;
-        document.getElementById('heroAttentionLine').textContent = att.text;
-
-        const pulseText = `Steady pace — ${m.weekDays} active day${m.weekDays === 1 ? '' : 's'} this week across ${m.goalsTouchedWeek} goal${m.goalsTouchedWeek === 1 ? '' : 's'}.`;
+        const pulseText = att.text;
         document.getElementById('cardPulse').innerHTML = `
           <span class="status-dot ${att.tone}" aria-hidden="true"></span>
           <span>${escapeHtml(pulseText)}</span>`;
@@ -2688,9 +2702,10 @@
 
         const vals = days.map(d => minsByDay[d] || 0);
         const maxVal = Math.max(120, ...vals);
-        const stepX = 36;
-        const padX = 18;
-        const w = padX * 2 + stepX * (days.length - 1);
+        const padX = 14;
+        const avail = Math.max(300, document.getElementById('activityCurveMount').clientWidth || 0);
+        const stepX = (avail - padX * 2) / (days.length - 1);
+        const w = Math.round(avail);
         const topY = 22;
         const baseY = 64;
 
@@ -2919,19 +2934,9 @@
       /* ========================================================================
          Viewport, Sheet & Toast
          ======================================================================== */
-      function applyViewport(mode) {
-        viewportMode = mode;
-        const stage = document.getElementById('stage');
-        const app = document.getElementById('appContainer');
-        const isMobile = mode === 'mobile' || window.innerWidth < 520;
-
-        stage.classList.toggle('framed', mode === 'mobile');
-        document.body.classList.toggle('in-mobile-studio', mode === 'mobile');
-        app.classList.toggle('mobile-mode', isMobile);
-
-        document.querySelectorAll('[data-viewport]').forEach(btn => {
-          btn.setAttribute('aria-pressed', btn.dataset.viewport === mode ? 'true' : 'false');
-        });
+      function applyViewport() {
+        document.getElementById('stage').classList.remove('framed');
+        document.getElementById('appContainer').classList.toggle('mobile-mode', window.innerWidth < 760);
       }
 
       const sheet = document.getElementById('logSheet');
@@ -2960,47 +2965,19 @@
       /* ========================================================================
          Event Listeners
          ======================================================================== */
-      document.querySelectorAll('[data-viewport]').forEach(btn => {
-        btn.addEventListener('click', () => applyViewport(btn.dataset.viewport));
-      });
-
+      let resizeTimer = null;
       window.addEventListener('resize', () => {
-        if (window.innerWidth < 520) {
-          document.getElementById('appContainer').classList.add('mobile-mode');
-        } else {
-          applyViewport(viewportMode);
-        }
+        applyViewport();
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => { if (currentUser) renderSummaryAndCurve(); }, 120);
       });
 
-      document.querySelectorAll('.tod-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.todChoice = btn.dataset.todChoice;
-          saveSettings();
-          renderAtmosphere(true, false);
-        });
-      });
-
-      document.querySelectorAll('.char-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.charChoice = btn.dataset.charChoice;
-          saveSettings();
-          renderAtmosphere(true, false);
-        });
-      });
-
-      document.getElementById('phaseBadgeBtn').addEventListener('click', () => {
-        const order = ['morning', 'afternoon', 'evening', 'night'];
-        const curr = resolveTod();
-        state.todChoice = order[(order.indexOf(curr) + 1) % order.length];
-        saveSettings();
-        renderAtmosphere(true, false);
+      document.getElementById('heroVibeBtn').addEventListener('click', () => {
+        vibeIndex++;
+        renderVibe();
       });
 
       document.getElementById('heroReplayBtn').addEventListener('click', () => {
-        renderAtmosphere(false, true);
-      });
-
-      document.getElementById('studioReplayBtn').addEventListener('click', () => {
         renderAtmosphere(false, true);
       });
 
@@ -3258,6 +3235,8 @@
         }
       }
 
+      document.getElementById('heroSignOutBtn').addEventListener('click', () => document.getElementById('signOutBtn').click());
+
       document.getElementById('signOutBtn').addEventListener('click', async () => {
         await sb.auth.signOut();
         currentUser = null;
@@ -3273,10 +3252,15 @@
       });
 
       // Keep the hero clock live without restarting the scene animation
-      setInterval(() => { if (currentUser) { refreshDates(); updateClock(); } }, 30000);
+      setInterval(() => {
+        if (!currentUser) return;
+        refreshDates();
+        if (document.documentElement.getAttribute('data-tod') !== resolveTod()) renderAtmosphere(true);
+        else updateClock();
+      }, 30000);
 
       // Init: laptop/desktop opens full-width, phones get the phone layout
-      applyViewport(window.innerWidth >= 900 ? 'desktop' : 'mobile');
+      applyViewport();
       renderAtmosphere(false);
       showGate(true);
       sb.auth.getSession().then(({ data }) => {
