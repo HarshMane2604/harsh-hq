@@ -1475,7 +1475,15 @@
     /* ==========================================================================
        10. LAYOUT FIXES (real app: no preview frame, aligned edges)
        ========================================================================== */
-    .stage:not(.framed) .phone-shell { height: 100vh; height: 100dvh; }
+    .stage:not(.framed) .phone-shell { min-height: 100vh; min-height: 100dvh; height: auto; }
+    .stage:not(.framed) .app-scroll { overflow: visible; flex: 1 0 auto; }
+    .stage:not(.framed) .mobile-nav { position: sticky; bottom: 0; }
+    .stage:not(.framed) .sheet-backdrop { position: fixed; justify-content: center; }
+    .stage:not(.framed) .sheet-panel { max-width: 920px; }
+    .stage:not(.framed) .toast { position: fixed; max-width: 520px; margin: 0 auto; bottom: 84px; }
+    .focus-status { margin-bottom: 12px; }
+    .summary-top { padding-top: 0; border-top: none; padding-bottom: 14px; border-bottom: 1px solid var(--hairline); }
+    #sec-progress .curve-scroll { margin: 14px 0 0; }
 
     /* Hero: date + actions on top, greeting block under it, character bottom-right */
     .weather-hero { justify-content: flex-start; min-height: 340px; padding: 18px 32px 28px; }
@@ -1563,40 +1571,9 @@
         <!-- One UI Translucent Cards Stack -->
         <main class="cards-stack">
 
-          <!-- CARD 1: Summary Strip & 14-Day Activity Curve -->
-          <section class="oneui-card" aria-label="Weekly pulse and 14-day activity curve">
-            <div id="cardPulse" class="pulse-lead"></div>
-
-            <div class="curve-scroll" aria-label="14-day minutes logged curve">
-              <div class="curve-caption">
-                <span>14-day activity curve</span>
-                <span id="curveRange" class="tabular"></span>
-              </div>
-              <div id="activityCurveMount"></div>
-            </div>
-
-            <div class="summary-row">
-              <div class="sum-item">
-                <span id="statHours" class="sum-val tabular">1.3h</span>
-                <span class="sum-lbl">Hours this week</span>
-              </div>
-              <div class="sum-item">
-                <span id="statWeekDays" class="sum-val tabular">2 / 7</span>
-                <span class="sum-lbl">Active days (7d)</span>
-              </div>
-              <div class="sum-item">
-                <span id="stat14Days" class="sum-val tabular">6 / 14</span>
-                <span class="sum-lbl">Active days (14d)</span>
-              </div>
-              <div class="sum-item">
-                <span id="statApps" class="sum-val tabular">0</span>
-                <span class="sum-lbl">Applications sent</span>
-              </div>
-            </div>
-          </section>
-
           <!-- CARD 2: Daily Focus Carousel -->
-          <section id="carouselCard" class="oneui-card carousel-card" aria-label="Daily focus carousel">
+          <section id="carouselCard" class="oneui-card carousel-card" aria-label="Today's focus">
+            <div id="cardPulse" class="pulse-lead focus-status"></div>
             <div class="carousel-body">
               <div>
                 <div id="carouselKicker" class="carousel-kicker">Priority #1 next step</div>
@@ -1695,6 +1672,42 @@
               <span class="card-sub">Latest 6</span>
             </div>
             <div id="entryList"></div>
+          </section>
+
+          <!-- LAST CARD: Weekly Numbers & 14-Day Activity Curve -->
+          <section id="sec-progress" class="oneui-card" aria-labelledby="progressHeading">
+            <div class="card-header">
+              <h2 id="progressHeading" class="card-title">Progress</h2>
+              <span class="card-sub">Last 14 days</span>
+            </div>
+
+            <div class="summary-row summary-top">
+              <div class="sum-item">
+                <span id="statHours" class="sum-val tabular">0h</span>
+                <span class="sum-lbl">Hours this week</span>
+              </div>
+              <div class="sum-item">
+                <span id="statWeekDays" class="sum-val tabular">0 / 7</span>
+                <span class="sum-lbl">Active days (7d)</span>
+              </div>
+              <div class="sum-item">
+                <span id="stat14Days" class="sum-val tabular">0 / 14</span>
+                <span class="sum-lbl">Active days (14d)</span>
+              </div>
+              <div class="sum-item">
+                <span id="statApps" class="sum-val tabular">0</span>
+                <span class="sum-lbl">Applications sent</span>
+              </div>
+            </div>
+
+            <div class="curve-scroll" aria-label="14-day minutes logged curve">
+              <div class="curve-caption">
+                <span>14-day activity curve</span>
+                <span id="curveRange" class="tabular"></span>
+              </div>
+              <div id="activityCurveMount"></div>
+            </div>
+
           </section>
 
           <footer class="app-footer">
@@ -2909,6 +2922,14 @@
       function renderRecentEntries() {
         const map = {};
         state.goals.forEach(g => { map[g.id] = g.shortName; });
+        if (!state.logs.length) {
+          document.getElementById('entryList').innerHTML = `
+            <div class="empty-state" style="padding-top:4px;">
+              <p class="empty-title">Nothing logged yet</p>
+              <p class="empty-desc">Tap + Log after your first session. Even 15 minutes counts.</p>
+            </div>`;
+          return;
+        }
         document.getElementById('entryList').innerHTML = state.logs.slice(0, 6).map(l => `
           <div class="log-row">
             <span class="log-date">${formatShortDate(l.date)}</span>
