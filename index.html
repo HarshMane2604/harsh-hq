@@ -396,6 +396,12 @@
       gap: 18px;
     }
 
+    .desktop-two-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
     .app-container:not(.mobile-mode) .desktop-two-col {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1571,6 +1577,15 @@
         <!-- One UI Translucent Cards Stack -->
         <main class="cards-stack">
 
+          <!-- CARD 3: The 4 Real Goals -->
+          <section id="sec-goals" class="oneui-card" aria-labelledby="goalsHeading">
+            <div class="card-header">
+              <h2 id="goalsHeading" class="card-title">My goals</h2>
+              <span class="card-sub">Last logged</span>
+            </div>
+            <div id="goalList"></div>
+          </section>
+
           <!-- CARD 2: Daily Focus Carousel -->
           <section id="carouselCard" class="oneui-card carousel-card" aria-label="Today's focus">
             <div id="cardPulse" class="pulse-lead focus-status"></div>
@@ -1582,15 +1597,6 @@
               <div id="carouselRight" class="carousel-right tabular">Job hunt</div>
             </div>
             <div id="carouselDots" class="carousel-dots" role="tablist" aria-label="Focus slides"></div>
-          </section>
-
-          <!-- CARD 3: The 4 Real Goals -->
-          <section id="sec-goals" class="oneui-card" aria-labelledby="goalsHeading">
-            <div class="card-header">
-              <h2 id="goalsHeading" class="card-title">What have I been avoiding?</h2>
-              <span class="card-sub">Days idle</span>
-            </div>
-            <div id="goalList"></div>
           </section>
 
           <div class="desktop-two-col">
@@ -1828,7 +1834,7 @@
       const STAGES = [
         { id: 'wishlist', label: 'Wishlist' },
         { id: 'applied', label: 'Applied' },
-        { id: 'interviewing', label: 'Interviewing' },
+        { id: 'interviewing', label: 'Interviewing', short: 'Interview' },
         { id: 'offer', label: 'Offer' },
         { id: 'rejected', label: 'Rejected' }
       ];
@@ -2795,15 +2801,15 @@
             tone = 'sage';
           } else if (idle <= 2) {
             valText = `${idle}d`;
-            subText = 'days idle';
+            subText = 'ago';
             tone = '';
           } else if (idle <= 6) {
             valText = `${idle}d`;
-            subText = 'days idle';
+            subText = 'ago';
             tone = 'amber';
           } else {
             valText = `${idle}d`;
-            subText = 'days idle';
+            subText = 'ago';
             tone = 'coral';
           }
 
@@ -2873,7 +2879,7 @@
         document.getElementById('stageStrip').innerHTML = STAGES.map(s => `
           <div class="stage-chip">
             <span class="stage-count tabular">${counts[s.id]}</span>
-            <span class="stage-name">${s.label}</span>
+            <span class="stage-name">${s.short || s.label}</span>
           </div>`).join('');
 
         const container = document.getElementById('appsContainer');
