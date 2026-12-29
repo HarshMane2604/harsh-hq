@@ -1492,9 +1492,47 @@
     #sec-progress .curve-scroll { margin: 14px 0 0; }
 
     /* Goals live in their own tab (bottom nav: Goals) */
-    .cards-stack:not(.view-goals) #sec-goals { display: none; }
-    .cards-stack.view-goals > *:not(#sec-goals):not(.app-footer) { display: none; }
-    .cards-stack.view-goals #sec-goals { margin-top: 0; }
+    .cards-stack:not(.view-goals) #sec-goals,
+    .cards-stack:not(.view-goals) #sec-map { display: none; }
+    .cards-stack.view-goals > *:not(#sec-goals):not(#sec-map):not(.app-footer) { display: none; }
+
+    /* 2027 goal map (tree) */
+    .map-mount { position: relative; margin-top: 12px; padding-bottom: 4px;
+      --m-sky: #8DB4FF; --m-lilac: #C3A6FF; }
+    .map-edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+    .map-root {
+      display: inline-flex; align-items: center; gap: 6px; padding: 9px 15px; border-radius: 16px;
+      background: linear-gradient(135deg, #7ED4A8, #5FB6E8); color: #0f1730; font-weight: 700; font-size: 15px;
+      box-shadow: 0 6px 20px rgba(126, 212, 168, 0.3);
+    }
+    .map-branches { padding-left: 34px; margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .map-goal {
+      display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
+      padding: 8px 11px; border-radius: 14px; border: 1.5px solid var(--c);
+      background: var(--card-bg); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; text-align: left; transition: background .2s, box-shadow .2s;
+    }
+    .map-goal .m-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .map-goal .m-chev { font-size: 10px; color: var(--c); transition: transform .2s; flex: none; }
+    .map-goal.open .m-chev { transform: rotate(90deg); }
+    .map-goal .m-cnt { flex: none; font-size: 11px; font-weight: 600; color: var(--c); background: var(--card-bg-hover); padding: 2px 7px; border-radius: 8px; }
+    .map-goal.open { background: color-mix(in srgb, var(--c) 20%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 16%, transparent); }
+    .map-goal.all-done { background: color-mix(in srgb, var(--c) 14%, transparent); }
+    .map-kids { padding-left: 46px; margin-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+      animation: mapIn .25s ease-out; }
+    @keyframes mapIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    .map-kid {
+      display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+      padding: 7px 11px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--c) 70%, transparent);
+      background: var(--card-bg); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; text-align: left;
+    }
+    .map-kid.done { border-style: solid; background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--ink-secondary); text-decoration: line-through; }
+    .map-box { width: 16px; height: 16px; border-radius: 5px; border: 1.6px solid var(--c); flex: none; display: inline-flex; align-items: center; justify-content: center; }
+    .map-kid.done .map-box { background: var(--c); }
+    .map-add { border: 1px dashed var(--ink-muted); color: var(--ink-muted); background: none; border-radius: 12px; padding: 7px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+    .map-add-input { border: 1px solid var(--c); background: var(--card-bg); color: var(--ink); border-radius: 12px; padding: 7px 11px; font: inherit; font-size: 16px; width: 220px; max-width: 100%; outline: none; }
+    @media (prefers-reduced-motion: reduce) { .map-kids { animation: none; } }
+
 
     /* Show-up heatmap */
     .heatmap-mount { margin-top: 14px; width: 100%; }
@@ -1625,6 +1663,15 @@
               <span class="heatmap-legend" aria-hidden="true">Less
                 <i class="hm-l0"></i><i class="hm-l1"></i><i class="hm-l2"></i><i class="hm-l3"></i><i class="hm-l4"></i>More</span>
             </div>
+          </section>
+
+          <!-- 2027 goal map (Goals tab): tap a goal to open its items -->
+          <section id="sec-map" class="oneui-card" aria-labelledby="mapHeading">
+            <div class="card-header">
+              <h2 id="mapHeading" class="card-title">2027 map</h2>
+              <span class="card-sub">Tap a goal to open it</span>
+            </div>
+            <div id="mapMount" class="map-mount"></div>
           </section>
 
           <!-- CARD 3: The 4 Real Goals -->
@@ -2913,6 +2960,121 @@
         renderHeatmap();
       });
 
+      /* ------------------------------------------------------------------------
+         2027 goal map: collapsed shows only goals; tapping a goal opens its items.
+         ------------------------------------------------------------------------ */
+      const MAP_COLORS = ['var(--sage)', 'var(--m-sky)', 'var(--m-lilac)', 'var(--coral)', 'var(--amber)'];
+      const mapOpen = new Set();
+      let mapAddingFor = null;
+      const MAP_TICK = `<svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="#0f1730" stroke-width="2.6" stroke-linecap="round"><polyline points="2.5 7.5 5.5 10.5 11.5 3.5"/></svg>`;
+
+      function renderMap() {
+        const mount = document.getElementById('mapMount');
+        if (!mount) return;
+        const branches = state.goals.map((g, i) => {
+          const c = MAP_COLORS[i % MAP_COLORS.length];
+          const done = g.milestones.filter(m => m.done).length;
+          const open = mapOpen.has(g.id);
+          const allDone = g.milestones.length > 0 && done === g.milestones.length;
+          let kids = '';
+          if (open) {
+            const items = g.milestones.map(m => `
+              <button type="button" class="map-kid ${m.done ? 'done' : ''}" data-goal="${g.id}" data-ms="${m.id}" aria-pressed="${m.done}">
+                <span class="map-box" aria-hidden="true">${m.done ? MAP_TICK : ''}</span>${escapeHtml(m.label)}
+              </button>`).join('');
+            const add = mapAddingFor === g.id
+              ? `<input class="map-add-input" data-goal="${g.id}" placeholder="New item, then Enter" maxlength="80" enterkeyhint="done" />`
+              : `<button type="button" class="map-add" data-goal="${g.id}">+ Add item</button>`;
+            kids = `<div class="map-kids">${items}${add}</div>`;
+          }
+          return `<div class="map-branch" style="--c:${c}">
+              <button type="button" class="map-goal ${open ? 'open' : ''} ${allDone ? 'all-done' : ''}" data-goal="${g.id}" aria-expanded="${open}">
+                <span class="m-chev" aria-hidden="true">▶</span><span class="m-name">${escapeHtml(g.shortName)}</span>
+                <span class="m-cnt tabular">${done}/${g.milestones.length}</span>
+              </button>${kids}
+            </div>`;
+        }).join('');
+        mount.innerHTML = `<svg class="map-edges" aria-hidden="true"></svg>
+          <div class="map-root">🎯 2027</div>
+          <div class="map-branches">${branches}</div>`;
+        const inp = mount.querySelector('.map-add-input');
+        if (inp) inp.focus();
+        requestAnimationFrame(drawMapEdges);
+        setTimeout(drawMapEdges, 300); // after the open animation settles
+      }
+
+      function drawMapEdges() {
+        const mount = document.getElementById('mapMount');
+        const svg = mount && mount.querySelector('.map-edges');
+        if (!svg || !mount.offsetParent) return;
+        const base = mount.getBoundingClientRect();
+        const box = el => { const r = el.getBoundingClientRect(); return { l: r.left - base.left, t: r.top - base.top, b: r.bottom - base.top, cy: (r.top + r.bottom) / 2 - base.top }; };
+        const arrow = (x, y1, y2, xEnd, color, dashed) => {
+          const r = Math.min(10, Math.max(0, y2 - y1));
+          return `<path d="M${x} ${y1} L${x} ${y2 - r} Q${x} ${y2} ${x + r} ${y2} L${xEnd - 7} ${y2}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"${dashed ? ' stroke-dasharray="4 4"' : ''}/>` +
+            `<path d="M${xEnd - 8} ${y2 - 4.5} L${xEnd - 1} ${y2} L${xEnd - 8} ${y2 + 4.5} z" fill="${color}"/>`;
+        };
+        const root = box(mount.querySelector('.map-root'));
+        const tx = root.l + 20;
+        let paths = '';
+        mount.querySelectorAll('.map-branch').forEach(br => {
+          const g = box(br.querySelector('.map-goal'));
+          paths += arrow(tx, root.b, g.cy, g.l, 'var(--ink-secondary)', false);
+          const kids = br.querySelectorAll('.map-kid, .map-add, .map-add-input');
+          if (!kids.length) return;
+          const c = br.style.getPropertyValue('--c');
+          const gx = g.l + 18;
+          kids.forEach(k => {
+            const kb = box(k);
+            paths += arrow(gx, g.b, kb.cy, kb.l, c, !k.classList.contains('map-kid'));
+          });
+        });
+        svg.innerHTML = paths;
+      }
+
+      async function addMapItem(goalId, label) {
+        const g = state.goals.find(x => x.id === goalId);
+        if (!g || !label.trim()) { renderMap(); return; }
+        const row = await persist(sb.from('milestones')
+          .insert({ goal_id: goalId, label: label.trim(), done: false, sort_order: g.milestones.length })
+          .select('id').single(), 'Could not add item. Re-syncing…');
+        if (row && row.id) g.milestones.push({ id: row.id, label: label.trim(), done: false });
+        renderGoals();
+        renderMap();
+      }
+
+      document.getElementById('mapMount').addEventListener('click', e => {
+        const goalBtn = e.target.closest('.map-goal');
+        if (goalBtn) {
+          const id = goalBtn.dataset.goal;
+          if (mapOpen.has(id)) mapOpen.delete(id); else mapOpen.add(id);
+          if (mapAddingFor === id && !mapOpen.has(id)) mapAddingFor = null;
+          renderMap();
+          return;
+        }
+        const kid = e.target.closest('.map-kid');
+        if (kid) {
+          const g = state.goals.find(x => x.id === kid.dataset.goal);
+          const m = g && g.milestones.find(x => x.id === kid.dataset.ms);
+          if (m) {
+            m.done = !m.done;
+            renderGoals();
+            renderMap();
+            persist(sb.from('milestones').update({ done: m.done, done_at: m.done ? new Date().toISOString() : null }).eq('id', m.id));
+          }
+          return;
+        }
+        const add = e.target.closest('.map-add');
+        if (add) { mapAddingFor = add.dataset.goal; renderMap(); }
+      });
+
+      document.getElementById('mapMount').addEventListener('keydown', e => {
+        const inp = e.target.closest('.map-add-input');
+        if (!inp) return;
+        if (e.key === 'Enter') { const v = inp.value; mapAddingFor = null; addMapItem(inp.dataset.goal, v); }
+        if (e.key === 'Escape') { mapAddingFor = null; renderMap(); }
+      });
+
       function getCarouselSlides() {
         const daysToAz = diffDays(TODAY_ISO, getAzDue());
         const byId = id => state.goals.find(g => g.id === id) || { nextStep: '', shortName: id };
@@ -3107,6 +3269,7 @@
         renderHeatmap();
         renderCarousel();
         renderGoals();
+        renderMap();
         renderGoalChips();
         renderJobs();
         renderReminders();
@@ -3151,7 +3314,7 @@
       window.addEventListener('resize', () => {
         applyViewport();
         clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => { if (currentUser) { renderSummaryAndCurve(); renderHeatmap(); } }, 120);
+        resizeTimer = setTimeout(() => { if (currentUser) { renderSummaryAndCurve(); renderHeatmap(); drawMapEdges(); } }, 120);
       });
 
       document.getElementById('heroVibeBtn').addEventListener('click', () => {
@@ -3176,7 +3339,7 @@
           btn.classList.add('active');
           const goalsView = btn.dataset.jump === 'sec-goals';
           document.querySelector('.cards-stack').classList.toggle('view-goals', goalsView);
-          if (goalsView) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+          if (goalsView) { window.scrollTo({ top: 0, behavior: 'smooth' }); requestAnimationFrame(drawMapEdges); return; }
           const target = document.getElementById(btn.dataset.jump);
           if (target) {
             target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3210,6 +3373,7 @@
           if (m) {
             m.done = !m.done;
             renderGoals();
+            renderMap();
             persist(sb.from('milestones').update({ done: m.done, done_at: m.done ? new Date().toISOString() : null }).eq('id', m.id));
           }
           return;
