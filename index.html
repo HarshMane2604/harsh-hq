@@ -1491,6 +1491,11 @@
     .summary-top { padding-top: 0; border-top: none; padding-bottom: 14px; border-bottom: 1px solid var(--hairline); }
     #sec-progress .curve-scroll { margin: 14px 0 0; }
 
+    /* Goals live in their own tab (bottom nav: Goals) */
+    .cards-stack:not(.view-goals) #sec-goals { display: none; }
+    .cards-stack.view-goals > *:not(#sec-goals):not(.app-footer) { display: none; }
+    .cards-stack.view-goals #sec-goals { margin-top: 0; }
+
     /* Show-up heatmap */
     .heatmap-mount { margin-top: 14px; width: 100%; }
     .heatmap-mount svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
@@ -3169,6 +3174,9 @@
         btn.addEventListener('click', () => {
           document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
           btn.classList.add('active');
+          const goalsView = btn.dataset.jump === 'sec-goals';
+          document.querySelector('.cards-stack').classList.toggle('view-goals', goalsView);
+          if (goalsView) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
           const target = document.getElementById(btn.dataset.jump);
           if (target) {
             target.scrollIntoView({ behavior: 'smooth', block: 'start' });
