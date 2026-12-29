@@ -1534,6 +1534,38 @@
     @media (prefers-reduced-motion: reduce) { .map-kids { animation: none; } }
 
 
+    /* Today card */
+    .today-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .today-task {
+      display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+      padding: 12px 14px; border-radius: 14px; border: 1px solid var(--hairline);
+      background: var(--card-bg); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer;
+      transition: background .15s;
+    }
+    .today-task:active { background: var(--card-bg-hover); }
+    .today-check { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--sage); flex: none;
+      display: inline-flex; align-items: center; justify-content: center; }
+    .today-task.done { color: var(--ink-muted); }
+    .today-task.done .today-label { text-decoration: line-through; }
+    .today-task.done .today-check { background: var(--sage); }
+    .today-goal { margin-left: auto; flex: none; font-size: 11px; color: var(--ink-muted); }
+    .today-empty { font-size: 13.5px; color: var(--ink-secondary); line-height: 1.5; padding: 4px 0; }
+    .today-all { font-size: 13px; color: var(--sage); font-weight: 600; margin-top: 2px; }
+
+    /* Tracker collapse */
+    .streak-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+      background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .streak-head-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .streak-mini { font-size: 12.5px; color: var(--ink-secondary); }
+    .streak-mini b { color: var(--sage); font-weight: 700; }
+    .streak-chev { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--card-bg-hover);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: var(--ink-secondary);
+      transition: transform .2s; }
+    #sec-streak.collapsed .streak-chev { transform: rotate(-90deg); }
+    #sec-streak.collapsed .streak-body { display: none; }
+    .streak-body { margin-top: 14px; }
+    .streak-body .summary-top { margin-top: 0; }
+
     /* Show-up heatmap */
     .heatmap-mount { margin-top: 14px; width: 100%; }
     .heatmap-mount svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
@@ -1638,11 +1670,24 @@
         <main class="cards-stack">
 
           <!-- Show-up tracker (GitHub-style heatmap, last 26 weeks) -->
-          <section id="sec-streak" class="oneui-card" aria-labelledby="streakHeading">
+          <!-- Today: the day's plan, set by Claude at check-in -->
+          <section id="sec-today" class="oneui-card" aria-labelledby="todayHeading">
             <div class="card-header">
-              <h2 id="streakHeading" class="card-title">Show-up tracker</h2>
-              <span class="card-sub">Last 6 months</span>
+              <h2 id="todayHeading" class="card-title">Today</h2>
+              <span id="todayCount" class="card-sub tabular"></span>
             </div>
+            <div id="todayList" class="today-list"></div>
+          </section>
+
+          <section id="sec-streak" class="oneui-card" aria-labelledby="streakHeading">
+            <button type="button" id="streakToggle" class="streak-head" aria-expanded="false" aria-controls="streakBody">
+              <span class="streak-head-text">
+                <span id="streakHeading" class="card-title">Show-up tracker</span>
+                <span id="streakMini" class="streak-mini tabular"></span>
+              </span>
+              <span class="streak-chev" aria-hidden="true">▾</span>
+            </button>
+            <div id="streakBody" class="streak-body">
             <div class="summary-row summary-top">
               <div class="sum-item">
                 <span id="streakCurrent" class="sum-val tabular">0</span>
@@ -1662,6 +1707,7 @@
               <span id="heatmapDetail" class="tabular">Tap a day to see what you did</span>
               <span class="heatmap-legend" aria-hidden="true">Less
                 <i class="hm-l0"></i><i class="hm-l1"></i><i class="hm-l2"></i><i class="hm-l3"></i><i class="hm-l4"></i>More</span>
+            </div>
             </div>
           </section>
 
@@ -2062,10 +2108,11 @@
           sb.from('applications').select('*').order('created_at', { ascending: false }),
           sb.from('reminders').select('*').order('remind_at'),
           sb.from('settings').select('*').maybeSingle(),
-          sb.from('showup_days').select('day, level, note')
+          sb.from('showup_days').select('day, level, note'),
+          sb.from('daily_tasks').select('id, day, label, goal_id, done, sort_order').order('sort_order')
         ]);
         res.forEach(r => { if (r.error) throw r.error; });
-        const [g, m, l, a, r, s, sd] = res.map(x => x.data);
+        const [g, m, l, a, r, s, sd, dt] = res.map(x => x.data);
 
         if (!g.length) { await seedDefaults(); return loadAll(); }
 
@@ -2080,7 +2127,8 @@
           logs: l.map(x => ({ id: x.id, date: x.entry_date, goalId: x.goal_id, note: x.note, minutes: x.minutes })),
           applications: a.map(x => ({ id: x.id, company: x.company, role: x.role, stage: x.stage, date: x.applied_on })),
           reminders: r.map(toReminder),
-          showup: Object.fromEntries((sd || []).map(x => [x.day, { level: x.level, note: x.note || '' }]))
+          showup: Object.fromEntries((sd || []).map(x => [x.day, { level: x.level, note: x.note || '' }])),
+          dailyTasks: (dt || []).map(x => ({ id: x.id, day: x.day, label: x.label, goalId: x.goal_id, done: x.done }))
         };
         if (!state.goals.find(x => x.id === selectedGoalId)) selectedGoalId = state.goals[0].id;
         lastLoadAt = Date.now();
@@ -2904,6 +2952,7 @@
         const s = getStreaks(byDay);
         document.getElementById('streakCurrent').textContent = `${s.cur} day${s.cur === 1 ? '' : 's'}`;
         document.getElementById('streakLongest').textContent = `${s.longest} day${s.longest === 1 ? '' : 's'}`;
+        renderStreakMini(s.cur);
 
         // Grid ends on this week's Sunday; rows are Mon..Sun.
         const today = parseISO(TODAY_ISO);
@@ -2959,6 +3008,64 @@
         hmSelected = hmSelected === r.dataset.iso ? null : r.dataset.iso;
         renderHeatmap();
       });
+
+      /* ------------------------------------------------------------------------
+         Today card: tasks Claude plans for the day; ticking is saved.
+         ------------------------------------------------------------------------ */
+      const TODAY_TICK = `<svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#0f1730" stroke-width="2.6" stroke-linecap="round"><polyline points="2.5 7.5 5.5 10.5 11.5 3.5"/></svg>`;
+
+      function renderToday() {
+        const list = document.getElementById('todayList');
+        if (!list) return;
+        const tasks = (state.dailyTasks || []).filter(t => t.day === TODAY_ISO);
+        const done = tasks.filter(t => t.done).length;
+        document.getElementById('todayCount').textContent = tasks.length ? `${done}/${tasks.length} done` : formatShortDate(TODAY_ISO);
+        if (!tasks.length) {
+          list.innerHTML = `<p class="today-empty">No plan for today yet. Call Claude and ask "what's on today?" — the plan lands here.</p>`;
+          return;
+        }
+        const goalName = id => { const g = state.goals.find(x => x.id === id); return g ? g.shortName : ''; };
+        list.innerHTML = tasks.map(t => `
+          <button type="button" class="today-task ${t.done ? 'done' : ''}" data-task="${t.id}" aria-pressed="${t.done}">
+            <span class="today-check" aria-hidden="true">${t.done ? TODAY_TICK : ''}</span>
+            <span class="today-label">${escapeHtml(t.label)}</span>
+            ${t.goalId ? `<span class="today-goal">${escapeHtml(goalName(t.goalId))}</span>` : ''}
+          </button>`).join('') + (done === tasks.length ? `<p class="today-all">All done today. That's a green day.</p>` : '');
+      }
+
+      document.getElementById('todayList').addEventListener('click', e => {
+        const btn = e.target.closest('.today-task');
+        if (!btn) return;
+        const t = (state.dailyTasks || []).find(x => x.id === btn.dataset.task);
+        if (!t) return;
+        t.done = !t.done;
+        renderToday();
+        persist(sb.from('daily_tasks').update({ done: t.done, done_at: t.done ? new Date().toISOString() : null }).eq('id', t.id));
+      });
+
+      /* Tracker minimize/maximize (remembered on this device) + 6-month challenge line */
+      const CHALLENGE_START = '2026-12-25', CHALLENGE_END = '2027-06-25';
+      function setStreakCollapsed(c) {
+        document.getElementById('sec-streak').classList.toggle('collapsed', c);
+        document.getElementById('streakToggle').setAttribute('aria-expanded', String(!c));
+        try { localStorage.setItem('hq-streak-collapsed', c ? '1' : '0'); } catch (e) {}
+        if (!c) requestAnimationFrame(renderHeatmap);
+      }
+      (function initStreakCollapse() {
+        let c = true;
+        try { const v = localStorage.getItem('hq-streak-collapsed'); if (v !== null) c = v === '1'; } catch (e) {}
+        setStreakCollapsed(c);
+      })();
+      document.getElementById('streakToggle').addEventListener('click', () =>
+        setStreakCollapsed(!document.getElementById('sec-streak').classList.contains('collapsed')));
+
+      function renderStreakMini(cur) {
+        const total = diffDays(CHALLENGE_START, CHALLENGE_END) + 1;
+        const day = Math.min(total, Math.max(1, diffDays(CHALLENGE_START, TODAY_ISO) + 1));
+        const left = Math.max(0, diffDays(TODAY_ISO, CHALLENGE_END));
+        document.getElementById('streakMini').innerHTML =
+          `Day ${day} of ${total} · <b>${cur}-day streak</b> · ${left} days left`;
+      }
 
       /* ------------------------------------------------------------------------
          2027 goal map: collapsed shows only goals; tapping a goal opens its items.
@@ -3266,6 +3373,7 @@
       function renderAll() {
         refreshDates();
         renderSummaryAndCurve();
+        renderToday();
         renderHeatmap();
         renderCarousel();
         renderGoals();
