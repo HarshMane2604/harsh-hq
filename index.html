@@ -1491,6 +1491,23 @@
     .summary-top { padding-top: 0; border-top: none; padding-bottom: 14px; border-bottom: 1px solid var(--hairline); }
     #sec-progress .curve-scroll { margin: 14px 0 0; }
 
+    /* Show-up heatmap */
+    .heatmap-mount { margin-top: 14px; width: 100%; }
+    .heatmap-mount svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+    .heatmap-mount rect.hm-cell { cursor: pointer; }
+    .heatmap-mount rect.hm-sel { stroke: var(--ink); stroke-width: 1.5; }
+    .heatmap-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-top: 10px; font-size: 11.5px; color: var(--ink-muted);
+    }
+    .heatmap-legend { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+    .heatmap-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+    .hm-l0 { background: var(--ink-muted); opacity: 0.18; }
+    .hm-l1 { background: var(--sage); opacity: 0.3; }
+    .hm-l2 { background: var(--sage); opacity: 0.55; }
+    .hm-l3 { background: var(--sage); opacity: 0.8; }
+    .hm-l4 { background: var(--sage); }
+
     /* Hero: date + actions on top, greeting block under it, character bottom-right */
     .weather-hero { justify-content: flex-start; min-height: 340px; padding: 18px 32px 28px; }
     .app-container:not(.mobile-mode) .weather-hero { min-height: 330px; padding: 26px 46px 34px; }
@@ -1597,6 +1614,34 @@
               <div id="carouselRight" class="carousel-right tabular">Job hunt</div>
             </div>
             <div id="carouselDots" class="carousel-dots" role="tablist" aria-label="Focus slides"></div>
+          </section>
+
+          <!-- Show-up tracker (GitHub-style heatmap, last 26 weeks) -->
+          <section id="sec-streak" class="oneui-card" aria-labelledby="streakHeading">
+            <div class="card-header">
+              <h2 id="streakHeading" class="card-title">Show-up tracker</h2>
+              <span class="card-sub">Last 6 months</span>
+            </div>
+            <div class="summary-row summary-top">
+              <div class="sum-item">
+                <span id="streakCurrent" class="sum-val tabular">0</span>
+                <span class="sum-lbl">Current streak</span>
+              </div>
+              <div class="sum-item">
+                <span id="streakLongest" class="sum-val tabular">0</span>
+                <span class="sum-lbl">Longest streak</span>
+              </div>
+              <div class="sum-item">
+                <span id="streakDays" class="sum-val tabular">0</span>
+                <span class="sum-lbl">Days shown up</span>
+              </div>
+            </div>
+            <div id="heatmapMount" class="heatmap-mount" role="img" aria-label="Daily show-up heatmap"></div>
+            <div class="heatmap-foot">
+              <span id="heatmapDetail" class="tabular">Tap a day to see what you did</span>
+              <span class="heatmap-legend" aria-hidden="true">Less
+                <i class="hm-l0"></i><i class="hm-l1"></i><i class="hm-l2"></i><i class="hm-l3"></i><i class="hm-l4"></i>More</span>
+            </div>
           </section>
 
           <div class="desktop-two-col">
@@ -1964,10 +2009,11 @@
           sb.from('logs').select('*').order('entry_date', { ascending: false }).order('created_at', { ascending: false }),
           sb.from('applications').select('*').order('created_at', { ascending: false }),
           sb.from('reminders').select('*').order('remind_at'),
-          sb.from('settings').select('*').maybeSingle()
+          sb.from('settings').select('*').maybeSingle(),
+          sb.from('showup_days').select('day, level, note')
         ]);
         res.forEach(r => { if (r.error) throw r.error; });
-        const [g, m, l, a, r, s] = res.map(x => x.data);
+        const [g, m, l, a, r, s, sd] = res.map(x => x.data);
 
         if (!g.length) { await seedDefaults(); return loadAll(); }
 
@@ -1981,7 +2027,8 @@
           })),
           logs: l.map(x => ({ id: x.id, date: x.entry_date, goalId: x.goal_id, note: x.note, minutes: x.minutes })),
           applications: a.map(x => ({ id: x.id, company: x.company, role: x.role, stage: x.stage, date: x.applied_on })),
-          reminders: r.map(toReminder)
+          reminders: r.map(toReminder),
+          showup: Object.fromEntries((sd || []).map(x => [x.day, { level: x.level, note: x.note || '' }]))
         };
         if (!state.goals.find(x => x.id === selectedGoalId)) selectedGoalId = state.goals[0].id;
         lastLoadAt = Date.now();
@@ -2759,6 +2806,108 @@
           </svg>`;
       }
 
+      /* ------------------------------------------------------------------------
+         Show-up tracker: each day is graded 0-4 by Claude at the daily check-in
+         (table showup_days, read-only from this app). Darker = stronger day.
+         ------------------------------------------------------------------------ */
+      const HM_WEEKS = 26;
+      const HM_OPACITY = [0.18, 0.3, 0.55, 0.8, 1];
+      let hmSelected = null;
+
+      function getActivityByDay() { return state.showup || {}; }
+      function activityLevel(e) { return e ? Number(e.level) || 0 : 0; }
+
+      function addDaysISO(iso, n) {
+        const d = parseISO(iso);
+        d.setDate(d.getDate() + n);
+        return formatISO(d);
+      }
+
+      function getStreaks(byDay) {
+        const active = d => activityLevel(byDay[d]) > 0;
+        // Current streak: today counts if done; if not yet, the streak still runs from yesterday.
+        let cur = 0;
+        let d = active(TODAY_ISO) ? TODAY_ISO : addDaysISO(TODAY_ISO, -1);
+        while (active(d)) { cur++; d = addDaysISO(d, -1); }
+        // Longest streak across all recorded days.
+        const days = Object.keys(byDay).filter(active).sort();
+        let longest = 0, run = 0, prev = null;
+        days.forEach(x => {
+          run = (prev && addDaysISO(prev, 1) === x) ? run + 1 : 1;
+          longest = Math.max(longest, run);
+          prev = x;
+        });
+        return { cur, longest, total: days.length };
+      }
+
+      function describeDay(iso, e) {
+        if (!e) return `${formatShortDate(iso)} · ${iso === TODAY_ISO ? 'Not graded yet' : 'Did not show up'}`;
+        return `${formatShortDate(iso)} · ${e.level}/4 · ${e.note || 'Showed up'}`;
+      }
+
+      function renderHeatmap() {
+        const mount = document.getElementById('heatmapMount');
+        if (!mount) return;
+        const byDay = getActivityByDay();
+        const s = getStreaks(byDay);
+        document.getElementById('streakCurrent').textContent = `${s.cur} day${s.cur === 1 ? '' : 's'}`;
+        document.getElementById('streakLongest').textContent = `${s.longest} day${s.longest === 1 ? '' : 's'}`;
+
+        // Grid ends on this week's Sunday; rows are Mon..Sun.
+        const today = parseISO(TODAY_ISO);
+        const mondayOffset = (today.getDay() + 6) % 7;
+        const startISO = addDaysISO(TODAY_ISO, -mondayOffset - (HM_WEEKS - 1) * 7);
+
+        const labelW = 27, gap = 3, topH = 14;
+        const avail = Math.max(260, mount.clientWidth || 0);
+        const cell = Math.min(15, Math.max(7, Math.floor((avail - labelW - gap * (HM_WEEKS - 1)) / HM_WEEKS)));
+        const w = labelW + HM_WEEKS * cell + (HM_WEEKS - 1) * gap;
+        const h = topH + 7 * cell + 6 * gap;
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        let shownInRange = 0;
+        let cells = '', monthLabels = '', lastMonth = -1;
+        for (let wk = 0; wk < HM_WEEKS; wk++) {
+          const x = labelW + wk * (cell + gap);
+          const weekStart = parseISO(addDaysISO(startISO, wk * 7));
+          if (weekStart.getMonth() !== lastMonth && (wk === 0 || weekStart.getDate() <= 7)) {
+            if (wk < HM_WEEKS - 2 || lastMonth === -1) {
+              monthLabels += `<text x="${x}" y="10" font-size="9.5" fill="var(--ink-muted)">${months[weekStart.getMonth()]}</text>`;
+            }
+            lastMonth = weekStart.getMonth();
+          }
+          for (let dow = 0; dow < 7; dow++) {
+            const iso = addDaysISO(startISO, wk * 7 + dow);
+            if (iso > TODAY_ISO) continue;
+            const e = byDay[iso];
+            const lvl = activityLevel(e);
+            if (lvl > 0) shownInRange++;
+            const y = topH + dow * (cell + gap);
+            const fill = lvl === 0 ? 'var(--ink-muted)' : 'var(--sage)';
+            const sel = iso === hmSelected ? ' hm-sel' : '';
+            const todayRing = iso === TODAY_ISO && !sel ? ' stroke="var(--ink-secondary)" stroke-width="1"' : '';
+            cells += `<rect class="hm-cell${sel}" data-iso="${iso}" x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="${fill}" fill-opacity="${HM_OPACITY[lvl]}"${todayRing}><title>${escapeHtml(describeDay(iso, e))}</title></rect>`;
+          }
+        }
+        const dayLbl = (row, t) => `<text x="0" y="${topH + row * (cell + gap) + cell - 1}" font-size="9.5" fill="var(--ink-muted)">${t}</text>`;
+
+        document.getElementById('streakDays').textContent = String(shownInRange);
+        mount.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+            ${monthLabels}${dayLbl(0, 'Mon')}${dayLbl(2, 'Wed')}${dayLbl(4, 'Fri')}${cells}
+          </svg>`;
+
+        const detail = document.getElementById('heatmapDetail');
+        detail.textContent = hmSelected ? describeDay(hmSelected, byDay[hmSelected])
+          : (s.cur > 0 ? `You've shown up ${s.cur} day${s.cur === 1 ? '' : 's'} in a row` : 'Check in with Claude today to start a streak');
+      }
+
+      document.getElementById('heatmapMount').addEventListener('click', ev => {
+        const r = ev.target.closest('rect.hm-cell');
+        if (!r) return;
+        hmSelected = hmSelected === r.dataset.iso ? null : r.dataset.iso;
+        renderHeatmap();
+      });
+
       function getCarouselSlides() {
         const daysToAz = diffDays(TODAY_ISO, getAzDue());
         const byId = id => state.goals.find(g => g.id === id) || { nextStep: '', shortName: id };
@@ -2950,6 +3099,7 @@
       function renderAll() {
         refreshDates();
         renderSummaryAndCurve();
+        renderHeatmap();
         renderCarousel();
         renderGoals();
         renderGoalChips();
@@ -2996,7 +3146,7 @@
       window.addEventListener('resize', () => {
         applyViewport();
         clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => { if (currentUser) renderSummaryAndCurve(); }, 120);
+        resizeTimer = setTimeout(() => { if (currentUser) { renderSummaryAndCurve(); renderHeatmap(); } }, 120);
       });
 
       document.getElementById('heroVibeBtn').addEventListener('click', () => {
